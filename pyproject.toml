@@ -39,4 +39,3 @@ exclude = ["tests*", "alembic*", "scripts*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-asyncio_mode = "auto"

@@ -1,13 +1,8 @@
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
 
-from api_server import app
-
-
-def test_not_found_json_envelope() -> None:
-    with TestClient(app) as client:
-        r = client.get("/no-such-path-zzz")
+def test_not_found_json_envelope(client) -> None:
+    r = client.get("/no-such-path-zzz")
     assert r.status_code == 404
     body = r.json()
     assert body.get("status") is False
@@ -16,14 +11,15 @@ def test_not_found_json_envelope() -> None:
     assert "data" in body
 
 
-def test_cors_preflight_permissive() -> None:
-    with TestClient(app) as client:
-        r = client.options(
-            "/health",
-            headers={
-                "Origin": "https://example.com",
-                "Access-Control-Request-Method": "GET",
-            },
-        )
+def test_cors_preflight_permissive(client) -> None:
+    r = client.options(
+        "/health",
+        headers={
+            "Origin": "https://example.com",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
     assert r.status_code == 200
-    assert r.headers.get("access-control-allow-origin") == "*"
+    # With allow_origin_regex=".*", CORS echoes back the request Origin
+    allowed = r.headers.get("access-control-allow-origin", "")
+    assert allowed in ("*", "https://example.com")
