@@ -1,0 +1,32 @@
+# Arxmod backend API. MySQL runs elsewhere (attach both to external network `net`).
+# DATABASE_URL must use database name dispatcher (see .env). Service hostname for this stack is ``arxmod`` on port 8000.
+
+services:
+  arxmod:
+    container_name: arxmod
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.11-slim-bookworm
+        WORKDIR /app
+        ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+        COPY pyproject.toml README.md ./
+        COPY kernel ./kernel
+        COPY modules ./modules
+        COPY scripts ./scripts
+        COPY api_server ./api_server
+        COPY alembic.ini ./
+        COPY alembic ./alembic
+        RUN pip install --no-cache-dir -e .
+        EXPOSE 8000
+        ENTRYPOINT ["sh", "-c", "alembic upgrade head && exec uvicorn api_server:app --host 0.0.0.0 --port 8000"]
+    env_file:
+      - path: .env
+        required: false
+    networks:
+      - net
+    restart: unless-stopped
+
+networks:
+  net:
+    external: true

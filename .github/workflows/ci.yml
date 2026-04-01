@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: dispatcher
+          MYSQL_USER: routeplanner
+          MYSQL_PASSWORD: routeplanner
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=8s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DATABASE_URL: mysql+asyncmy://routeplanner:routeplanner@127.0.0.1:3306/dispatcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Alembic upgrade
+        run: alembic upgrade head
+      - name: Pytest
+        run: pytest -v
