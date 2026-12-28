@@ -3,6 +3,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 COPY api_server api_server
+COPY arx_cli arx_cli
 COPY kernel kernel
 COPY modules modules
 COPY alembic alembic

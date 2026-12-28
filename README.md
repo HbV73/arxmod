@@ -1,4 +1,9 @@
-# ArxMod 0.2.0
+# ArxMod 0.3.0
+
+[راهنمای فارسی Arx CLI و مثال کامل ساخت ماژول](docs/CLI.md)
+
+از ریشهٔ سورس ابتدا `uv sync --locked --extra dev` و سپس `source .venv/bin/activate` را اجرا کنید. برای پیش‌نمایش، `arx make:module contacts --crud --dry-run` را بزنید. اعتبارسنجی با `arx module:validate` و بررسی تنظیمات با `arx doctor` انجام می‌شود.
+
 
 هستهٔ ماژولار FastAPI برای شروع یک برنامهٔ جدید. پوشهٔ modules در تحویل اولیه هیچ ماژول تجاری ندارد. این نسخه جایگزین مستقیم پایگاه داده یا ماژول‌های نسخهٔ ۰٫۱ نیست. از دیتابیس خالی و حساب اختصاصی استفاده کنید. داده‌های قبلی دست‌نخورده می‌مانند و مهاجرت خودکار داده انجام نمی‌شود.
 
@@ -91,7 +96,7 @@ module = Module(name="example", router=router, public=True)
 ```bash
 ruff check .
 ruff format --check .
-mypy kernel modules api_server
+mypy kernel modules api_server arx_cli
 pytest -q
 TEST_DATABASE_URL=postgresql://localhost:5432/arxmod_test pytest -q integration
 ```

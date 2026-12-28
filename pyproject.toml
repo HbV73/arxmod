@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arxmod"
-version = "0.2.0"
+version = "0.3.0"
 description = "Modular FastAPI kernel with replaceable storage"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,10 +19,10 @@ dev=["pytest>=8,<10","pytest-asyncio>=1,<2","httpx2>=2,<3","mypy>=1.14,<3","ruff
 telemetry=["opentelemetry-sdk>=1.28,<2","opentelemetry-exporter-otlp-proto-http>=1.28,<2","opentelemetry-instrumentation-fastapi>=0.49b0,<1"]
 
 [tool.setuptools.packages.find]
-include=["kernel*","modules*","api_server*"]
+include=["kernel*","modules*","api_server*","arx_cli*"]
 [tool.pytest.ini_options]
 pythonpath=["."]
-testpaths=["tests"]
+testpaths=["tests","modules"]
 asyncio_mode="auto"
 asyncio_default_fixture_loop_scope="function"
 [tool.ruff]
@@ -32,3 +32,9 @@ select=["F","I","E4","E7","E9","UP"]
 [tool.mypy]
 check_untyped_defs=true
 ignore_missing_imports=true
+
+[project.scripts]
+arx = "arx_cli.main:main"
+
+[tool.setuptools.package-data]
+arx_cli = ["templates/*.tpl"]

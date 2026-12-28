@@ -47,7 +47,7 @@ def create_app(
                     await stack.enter_async_context(mod.lifespan(app))
             yield
 
-    app = FastAPI(title="ArxMod", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="ArxMod", version="0.3.0", lifespan=lifespan)
     register_exception_handlers(app)
     if s.cors_origins:
         app.add_middleware(
