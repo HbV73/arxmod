@@ -34,9 +34,29 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     enabled_modules: list[str] | None = None
     enabled_extensions: list[str] = []
-    features: frozenset[Literal["auth", "rbac", "tenancy", "events", "jobs", "scheduler"]] = (
-        frozenset()
-    )
+    features: frozenset[
+        Literal[
+            "auth",
+            "rbac",
+            "tenancy",
+            "events",
+            "jobs",
+            "scheduler",
+            "accounts",
+            "files",
+            "notifications",
+            "cache",
+            "audit",
+            "rate_limit",
+        ]
+    ] = frozenset()
+    services_path: str = Field(default=".arx-services.sqlite3", min_length=1)
+    open_registration: bool = False
+    access_seconds: int = Field(default=900, ge=60, le=86400)
+    session_seconds: int = Field(default=604800, ge=60, le=31536000)
+    requests_per_minute: int = Field(default=120, ge=1)
+    auth_per_minute: int = Field(default=20, ge=1)
+    file_limit: int = Field(default=5242880, ge=1, le=52428800)
     auth_tokens: dict[str, Credential] = Field(default_factory=dict, repr=False)
     role_permissions: dict[str, frozenset[str]] = {}
     queue_path: str = Field(default="arx-jobs.sqlite3", min_length=1)
@@ -51,8 +71,16 @@ class Settings(BaseSettings):
         import re
 
         for feature, dependency in (("tenancy", "auth"), ("rbac", "auth"), ("scheduler", "jobs")):
+            if dependency == "auth" and "accounts" in self.features:
+                continue
             if feature in self.features and dependency not in self.features:
                 raise ValueError(f"{feature} requires {dependency}")
+        if self.open_registration and (
+            "accounts" not in self.features or "tenancy" in self.features
+        ):
+            raise ValueError("Public registration requires single-tenant accounts")
+        if self.services_path == ":memory:" or self.session_seconds < self.access_seconds:
+            raise ValueError("Invalid services file or session lifetime")
         if "jobs" in self.features and self.queue_path == ":memory:":
             raise ValueError("Jobs require a persistent file")
         if "auth" in self.features and not self.auth_tokens:

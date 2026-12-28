@@ -1,4 +1,4 @@
-# Optional features in 0.4.0
+# Optional features in 0.5.0
 
 [فارسی](fa/EXTENSIONS.md) · [Home](../README.md)
 
@@ -15,7 +15,7 @@ ROLE_PERMISSIONS={"writer":["records.write"]}
 QUEUE_PATH=arx-jobs.sqlite3
 ```
 
-Replace both placeholders. Send Authorization: Bearer TOKEN over HTTPS. Remove a fingerprint and restart to revoke it. Use high entropy ASCII tokens, 32–512 characters. This provider handles fixed service identities. Interactive login, password reset and refresh sessions remain application concerns. Both tenancy and rbac require auth. Add Depends(require_permission("records.write")) to each write endpoint requiring that permission. Generated CRUD does not infer a permission policy.
+Replace both placeholders. Send Authorization: Bearer TOKEN over HTTPS. Remove a fingerprint and restart to revoke it. Use high entropy ASCII tokens, 32–512 characters. This provider handles fixed service identities. For user sessions see [accounts](SERVICES.md). Both tenancy and rbac require auth or accounts. Add Depends(require_permission("records.write")) to each write endpoint requiring that permission. Generated CRUD does not infer a permission policy.
 
 ## Tenant boundaries
 

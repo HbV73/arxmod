@@ -6,7 +6,7 @@ This guide describes default behavior. See [optional features](EXTENSIONS.md) fo
 
 ## Runtime topology
 
-ArxMod 0.4.0 is a modular monolith with application ports and infrastructure adapters. It is designed to add product features without modifying kernel discovery. The CLI is development tooling.
+ArxMod 0.5.0 is a modular monolith with application ports and infrastructure adapters. It is designed to add product features without modifying kernel discovery. The CLI is development tooling.
 
 ```mermaid
 flowchart TD

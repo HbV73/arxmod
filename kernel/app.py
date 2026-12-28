@@ -11,8 +11,10 @@ from starlette.middleware.cors import CORSMiddleware
 
 from kernel.config import Settings
 from kernel.extensions.access import TenantStore, tenant, token_provider
+from kernel.extensions.accounts import routes
 from kernel.extensions.events import EventBus
 from kernel.extensions.plugins import installed
+from kernel.extensions.services import ServiceMiddleware, install
 from kernel.http.error_handlers import register_exception_handlers
 from kernel.http.middleware import APIVersionMiddleware, RequestIdMiddleware
 from kernel.http.response import ApiResponse
@@ -62,6 +64,7 @@ def create_app(
             app.state.backend = app.state.store if scoped else db
             app.state.ping = db.ping
             provider = token_provider(s) if "auth" in s.features else None
+            provider = install(app, s, provider)
             app.state.authenticate = provider
             if "events" in s.features:
                 app.state.events = EventBus()
@@ -76,8 +79,12 @@ def create_app(
                 raise RuntimeError("Conflicting authentication providers")
             yield
 
-    app = FastAPI(title="ArxMod", version="0.4.0", lifespan=lifespan)
+    app = FastAPI(title="ArxMod", version="0.5.0", lifespan=lifespan)
     register_exception_handlers(app)
+    if "accounts" in s.features:
+        app.include_router(routes(s))
+    if s.features.intersection({"audit", "rate_limit", "accounts"}):
+        app.add_middleware(ServiceMiddleware, settings=s)
     if s.cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -114,6 +121,8 @@ def create_app(
         for route in mod.router.routes:
             if not isinstance(route, APIRoute):
                 raise ValueError("Use flat HTTP routers in module manifests")
+            if "accounts" in s.features and route.path.split("/")[1] in {"auth"}:
+                raise ValueError("Reserved accounts route")
             for method in route.methods or ():
                 key = (method, re.sub(r"{[^}]+}", "{}", route.path))
                 if key in seen:

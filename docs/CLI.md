@@ -1,4 +1,4 @@
-# Arx CLI 0.4.0
+# Arx CLI 0.5.0
 
 [فارسی](fa/CLI.md) · [Home](../README.md)
 

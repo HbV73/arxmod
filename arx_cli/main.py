@@ -90,6 +90,7 @@ def initialize(target):
             "modules/__init__.py",
             ".github/workflows/ci.yml",
             "tests/test_extensions.py",
+            "tests/test_services.py",
             "compose.production.yml",
             "integration/test_backends.py",
             "tests/test_kernel.py",
@@ -109,6 +110,7 @@ def initialize(target):
                 "SECURITY",
                 "TESTING",
                 "EXTENSIONS",
+                "SERVICES",
             )
         )
     for d in ("kernel", "api_server", "arx_cli"):

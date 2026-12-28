@@ -13,3 +13,4 @@ build/
 .coverage
 
 arx-jobs.sqlite3*
+.arx-services.sqlite3*

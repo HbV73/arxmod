@@ -6,3 +6,4 @@
 .*cache
 tests
 integration
+.arx-services.sqlite3*

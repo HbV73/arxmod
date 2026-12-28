@@ -4,6 +4,7 @@ x-runtime: &runtime
   environment:
     ENVIRONMENT: production
     QUEUE_PATH: /var/lib/arxmod/jobs.sqlite3
+    SERVICES_PATH: /var/lib/arxmod/services.sqlite3
   read_only: true
   tmpfs: [/tmp]
   volumes: [queue:/var/lib/arxmod]

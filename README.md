@@ -1,10 +1,14 @@
-# ArxMod 0.4.0
+# ArxMod 0.5.0
 
 A modular FastAPI application kernel with configurable asynchronous persistence, module discovery and development tooling.
 
 ArxMod starts with an empty business-module directory. It provides HTTP conventions, lifecycle management, persistence adapters, security extension points and a CLI for building modules. PostgreSQL is the default storage engine. MySQL, MongoDB and Redis are supported through configuration and adapters.
 
 Optional service authentication, role permissions, shared-store tenancy, local events, durable single-host jobs and interval schedules are disabled by default. See [configuration](docs/EXTENSIONS.md) and [راهنمای فارسی](docs/fa/EXTENSIONS.md).
+
+## New in 0.5.0
+
+User accounts, rotating sessions, cache, small file storage, HTTP audit, in-app notifications and request limits are opt-in. Read the [services guide](docs/SERVICES.md) or [راهنمای خدمات عمومی](docs/fa/SERVICES.md). These features use a separate local SQLite file shared on one host. The main storage driver remains configurable.
 
 ## Quick start
 

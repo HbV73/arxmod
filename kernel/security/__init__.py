@@ -22,6 +22,7 @@ async def require_principal(request: Request) -> Principal:
     user = await provider(request) if provider else None
     if user is None:
         raise HTTPException(401, "Authentication required", headers={"WWW-Authenticate": "Bearer"})
+    request.state.principal = user
     return user
 
 
