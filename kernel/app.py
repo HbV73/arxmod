@@ -1,80 +1,99 @@
-from __future__ import annotations
+import asyncio
+import re
+from collections.abc import Callable, Sequence
+from contextlib import AsyncExitStack, asynccontextmanager
 
-import datetime as dt
-from contextlib import asynccontextmanager
-from typing import AsyncGenerator
-
-from fastapi import FastAPI
-from sqlalchemy import text
+import structlog
+from fastapi import Depends, FastAPI, Response
+from fastapi.routing import APIRoute
+from pydantic import BaseModel
 from starlette.middleware.cors import CORSMiddleware
 
-from kernel.config import get_settings
+from kernel.config import Settings
 from kernel.http.error_handlers import register_exception_handlers
 from kernel.http.middleware import APIVersionMiddleware, RequestIdMiddleware
-from kernel.http.router_registry import load_domain_routers, run_module_hooks
-from kernel.http.response import api_ok
+from kernel.http.response import ApiResponse
+from kernel.modules.registry import Module, discover, ordered
 from kernel.observability import configure_structlog, setup_telemetry
-from kernel.persistence.engine import create_engine_from_settings
-from kernel.persistence.session import get_session_factory
+from kernel.persistence.factory import PortableStore, connect
+from kernel.persistence.ports import Backend
+from kernel.security import require_principal
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    settings = get_settings()
-    engine = create_engine_from_settings(settings)
-    app.state.engine = engine
-    app.state.session_factory = get_session_factory(engine)
-    run_module_hooks(app)
-    setup_telemetry(app, engine)
-    yield
-    await engine.dispose()
+class Health(BaseModel):
+    db: str
 
 
-def create_app() -> FastAPI:
-    settings = get_settings()
-    configure_structlog(settings.log_level)
-    app = FastAPI(
-        title="Arxmod API",
-        version="0.1.0",
-        lifespan=lifespan,
-    )
+def create_app(
+    settings: Settings | None = None,
+    *,
+    extensions: Sequence[Module] | None = None,
+    factory: Callable[[Settings], Backend] = connect,
+) -> FastAPI:
+    s = settings or Settings()
+    configure_structlog(s.log_level)
+    specs = ordered(extensions) if extensions is not None else discover(s.enabled_modules)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        async with AsyncExitStack() as stack:
+            db = factory(s)
+            stack.push_async_callback(db.close)
+            app.state.backend = db
+            app.state.store = PortableStore(db)
+            app.state.authenticate = None
+            for mod in specs:
+                if mod.lifespan:
+                    await stack.enter_async_context(mod.lifespan(app))
+            yield
+
+    app = FastAPI(title="ArxMod", version="0.2.0", lifespan=lifespan)
     register_exception_handlers(app)
+    if s.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=s.cors_origins,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "X-Request-Id"],
+            expose_headers=["X-Request-Id", "X-API-Version"],
+        )
+    app.add_middleware(APIVersionMiddleware, version=s.api_version_header)
     app.add_middleware(RequestIdMiddleware)
-    app.add_middleware(APIVersionMiddleware, version=settings.api_version_header)
-    # Fully permissive CORS for dev/testing (any origin, any headers/methods).
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_origin_regex=".*",
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-        expose_headers=["*"],
-        max_age=86400,
-    )
-    for _name, router in load_domain_routers():
-        app.include_router(router, prefix="/api/v1")
 
-    @app.get("/health")
-    async def health():
-        return await health_payload(app)
+    @app.get("/live")
+    async def live() -> ApiResponse[None]:
+        return ApiResponse[None]()
 
+    @app.get("/health", include_in_schema=False)
+    @app.get("/ready", responses={503: {"model": ApiResponse[Health]}})
+    async def ready(response: Response) -> ApiResponse[Health]:
+        try:
+            async with asyncio.timeout(s.db_timeout):
+                await app.state.backend.ping()
+        except Exception as exc:
+            structlog.get_logger().warning("storage_unavailable", kind=type(exc).__name__)
+            response.status_code = 503
+            return ApiResponse[Health](
+                status=False, message="Unavailable", code=503, data=Health(db="error")
+            )
+        return ApiResponse[Health](data=Health(db="ok"))
+
+    seen = set()
+    for mod in specs:
+        if mod.router is None:
+            continue
+        for route in mod.router.routes:
+            if not isinstance(route, APIRoute):
+                raise ValueError("Use flat HTTP routers in module manifests")
+            for method in route.methods or ():
+                key = (method, re.sub(r"{[^}]+}", "{}", route.path))
+                if key in seen:
+                    raise ValueError(f"Duplicate route {key}")
+                seen.add(key)
+        app.include_router(
+            mod.router,
+            prefix="/api/v1",
+            dependencies=[] if mod.public else [Depends(require_principal)],
+        )
+    setup_telemetry(app)
     return app
-
-
-async def health_payload(app: FastAPI) -> dict:
-    db_status = "unknown"
-    try:
-        engine = app.state.engine
-        async with engine.connect() as conn:
-            await conn.execute(text("SELECT 1"))
-        db_status = "ok"
-    except Exception:
-        db_status = "error"
-    return api_ok(
-        {
-            "db": db_status,
-            "time": dt.datetime.now(dt.timezone.utc).isoformat(),
-        },
-        message="ok",
-    )

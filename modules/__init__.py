@@ -1,1 +1,1 @@
-"""Domain modules (customers, visits, ...)."""
+"""Application extensions."""

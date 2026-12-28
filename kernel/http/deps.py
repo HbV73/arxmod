@@ -1,12 +1,7 @@
-from __future__ import annotations
-
-from collections.abc import AsyncGenerator
-
 from fastapi import Request
-from sqlalchemy.ext.asyncio import AsyncSession
+
+from kernel.persistence.ports import Store
 
 
-async def get_db(request: Request) -> AsyncGenerator[AsyncSession, None]:
-    factory = request.app.state.session_factory
-    async with factory() as db:
-        yield db
+def get_store(request: Request) -> Store:
+    return request.app.state.store

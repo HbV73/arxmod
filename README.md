@@ -1,152 +1,99 @@
-# Arxmod
+# ArxMod 0.2.0
 
-> A modular application kernel — FastAPI · MySQL · SQLAlchemy 2 (async) · Alembic · JWT · RBAC
+هستهٔ ماژولار FastAPI برای شروع یک برنامهٔ جدید. پوشهٔ modules در تحویل اولیه هیچ ماژول تجاری ندارد. این نسخه جایگزین مستقیم پایگاه داده یا ماژول‌های نسخهٔ ۰٫۱ نیست. از دیتابیس خالی و حساب اختصاصی استفاده کنید. داده‌های قبلی دست‌نخورده می‌مانند و مهاجرت خودکار داده انجام نمی‌شود.
 
-**Arxmod** (Arx + Mod) is a modular monolith kernel for building layered, pluggable FastAPI applications. Currently powering the GWM Route Planner backend.
+## شروع با PostgreSQL محلی
 
-| Directory | Purpose |
-|-----------|---------|
-| `kernel/` | Shared infrastructure — HTTP, persistence, security, observability |
-| `modules/` | Domain modules (each with layered architecture) |
-| `api_server/` | ASGI entry point (`uvicorn api_server:app`) |
-| `scripts/` | ETL & admin CLI tools |
-| `docs/` | Architecture & development documentation |
-
-## Documentation
-
-- **[Architecture](docs/ARCHITECTURE.md)** — system architecture, kernel internals, dependency flow, security model, deployment
-- **[Module Development Guide](docs/MODULE_DEVELOPMENT_GUIDE.md)** — step-by-step guide to building new domain modules
-- **[Architecture Terms](docs/ARCHITECTURE_TERMS.md)** — glossary of architectural terms used in this project
-
-## Quick Start (local Python)
+با Docker Compose دارای پشتیبانی از service_completed_successfully، از ریشهٔ پروژه اجرا کنید. فایل compose.postgres.yml فقط برای اجرای محلی با PostgreSQL داخلی است و DATABASE_URL را خودش تعیین می‌کند. رمز را برای اجرای بعدی همان volume نگه دارید.
 
 ```bash
-cd backend
-python -m venv .venv && source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+docker compose -f compose.postgres.yml up --build
+```
+
+سپس http://127.0.0.1:8000/docs را باز کنید. اجرای کانتینر مهاجرت با خروج موفق پایان می‌یابد. سرویس API بعد از آن اجرا می‌شود.
+
+## اتصال به دیتابیس دلخواه
+
+با Python 3.11 یا جدیدتر و uv در ریشهٔ سورس کار کنید. ابتدا پایگاه مقصد و دسترسی را آماده کنید.
+
+```bash
 cp .env.example .env
-# Edit .env → set DATABASE_URL to your MySQL instance
-alembic upgrade head
-uvicorn api_server:app --reload --host 0.0.0.0 --port 8000
+# Set DATABASE_URL in .env
+uv sync --locked --extra dev
+source .venv/bin/activate
+python -m kernel.migrate
+uvicorn api_server:app --host 127.0.0.1 --port 8000
 ```
 
-## Quick Start (Docker)
+با pip نیز می‌توان در محیط مجازی از `python -m pip install -e '.[dev]'` استفاده کرد. برای اجرای تکرارپذیر فایل uv.lock را مبنا قرار دهید. با Docker و سرویس دیتابیس خارجی کافی است .env را تنظیم و `docker compose up --build` را اجرا کنید. در کانتینر، localhost به خود کانتینر اشاره می‌کند. از نام میزبان قابل دسترس در شبکه کانتینر استفاده کنید.
+
+| موتور | نمونهٔ DATABASE_URL | آماده‌سازی |
+|---|---|---|
+| PostgreSQL پیش‌فرض | `postgresql://user:password@db:5432/arxmod` | Alembic با psycopg |
+| MySQL | `mysql://user:password@db:3306/arxmod` | Alembic با asyncmy |
+| MongoDB | `mongodb://user:password@db:27017/arxmod?authSource=admin` | مجموعه در اولین نوشتن ساخته می‌شود |
+| Redis | `redis://:password@db:6379/0` | کلیدهای دارای پیشوند arxmod |
+
+فقط یک URL فعال بگذارید. کاراکترهای خاص نام کاربری و رمز را percent-encode کنید. تنظیمات محیط بر فایل .env مقدم‌اند. در production تعیین صریح DATABASE_URL اجباری است. TLS و دسترسی‌های محدود هر سرویس را در مقصد و اتصال تنظیم کنید. برای Redis در صورت نیاز از rediss و برای MongoDB از mongodb+srv استفاده کنید. مقادیر واقعی اتصال را commit نکنید.
+
+با تغییر URL، فرمان kernel.migrate را اجرا و برنامه را دوباره راه‌اندازی کنید. اجرای migration در استقرار چند replica یک مرحلهٔ جداگانه است. در MongoDB و Redis این فرمان از SQL عبور می‌کند. Alembic مستقیم فقط برای SQL است. جدول arxmod_records فقط زیرساخت ذخیرهٔ عمومی است. نسخهٔ 0001_storage از مدل جاری برنامه import نمی‌کند. قبل از اجرای migration جدید، SQL آن را بازبینی کنید. حذف جدول‌های خارج از metadata در autogenerate فیلتر شده است.
+
+## قرارداد قابل‌انتقال
+
+در مسیر HTTP با Depends(get_store) قرارداد Store را بگیرید. در لایهٔ application فقط Store از kernel.persistence.ports را وارد کنید. در lifecycle ماژول از app.state.store استفاده کنید.
+
+```python
+from kernel.persistence.ports import Store
+
+
+async def round_trip(store: Store) -> str | None:
+    await store.put("demo:1", "سلام")
+    return await store.get("demo:1")
+```
+
+- کلید حساس به بزرگی حروف و شامل ۱ تا ۱۶۰ کاراکتر از A-Z، a-z، ارقام، نقطه، دونقطه، خط تیره و زیرخط است.
+- مقدار متن UTF-8 بدون NUL تا ۶۰۰۰۰ بایت است. برای JSON، تبدیل به متن و نسخه‌بندی سند بر عهدهٔ ماژول است.
+- put تک‌کلیدی مقدار قبلی را جایگزین می‌کند. get برای کلید ناموجود None و delete برای حذف موفق True برمی‌گرداند. عملیات چندکلیدی، جست‌وجو، TTL و انتقال داده بین موتورهای متفاوت بخشی از این قرارداد نیستند.
+- در Redis پایداری، eviction، حافظه و پشتیبان‌گیری را جداگانه تنظیم کنید. برای داده‌های ماندگار بدون بررسی این تنظیمات روی Redis حساب نکنید.
+- برای قابلیت‌های بومی، adapter ماژول را در مرز زیرساخت به app.state.backend متصل کنید. SQL.transaction یک AsyncSession با commit در موفقیت و rollback در خطا می‌دهد. همهٔ repositoryهای یک عملیات باید از همان session استفاده کنند. متدهای Store مستقل‌اند و در این تراکنش شرکت نمی‌کنند. Mongo.client و RedisStore.client دسترسی بومی می‌دهند. استفاده از ORM، aggregation یا command اختصاصی برای جابه‌جایی موتور نیازمند adapter متناظر است.
+
+## افزودن ماژول
+
+در modules/example یک __init__.py خالی و یک module.py با محتوای زیر بسازید. این مثال آموزشی در سورس نصب نشده است.
+
+```python
+from fastapi import APIRouter
+from kernel.modules.registry import Module
+from kernel.http.response import ApiResponse
+
+router = APIRouter(prefix="/example")
+
+
+@router.get("/ping")
+async def ping() -> ApiResponse[str]:
+    return ApiResponse[str](data="pong")
+
+
+module = Module(name="example", router=router, public=True)
+```
+
+مسیر /api/v1/example/ping ثبت می‌شود. از router تخت با مسیرهای HTTP استفاده کنید. نام descriptor باید با پوشه یکی باشد. وابستگی‌ها با dependencies به صورت tuple ثبت می‌شوند. ترتیب راه‌اندازی بر اساس وابستگی و ترتیب خروج معکوس آن است. lifespan تابع asynccontextmanager با ورودی app است. load_models یک تابع همگام بدون ورودی برای وارد کردن مدل‌های Alembic است. فعال‌سازی پیش‌فرض همهٔ ماژول‌هاست. برای انتخاب زیرمجموعه مثلاً ENABLED_MODULES=["example"] و برای غیرفعال کردن همه [] بگذارید. وابستگی‌های ماژول فعال هم باید در فهرست باشند. این انتخاب مانع اجرای revisionهای قبلی Alembic نمی‌شود.
+
+مسیرهای ماژول به‌صورت پیش‌فرض خصوصی هستند. تنها برای router کاملاً عمومی public=True بگذارید. بدون ارائه‌دهنده هویت، مسیر خصوصی 401 می‌دهد. افزونهٔ هویت در lifespan خود app.state.authenticate را به تابع async با ورودی Request و خروجی Principal یا None متصل می‌کند. برای مجوز مشخص از Depends(require_permission("example.read")) استفاده کنید. مجوز سراسری ضمنی وجود ندارد. این هسته شامل ورود، صدور توکن، مدیریت کاربر و سیاست دسترسی سازمانی نیست.
+
+## اجرا و کنترل کیفیت
+
+- /live برای حیات پردازش است. /ready و /health اتصال به موتور انتخابی و در SQL وجود جدول پایه را بررسی می‌کنند. هنگام خرابی 503 برمی‌گردانند. این بررسی تضمین مجوز نوشتن نیست.
+- CORS به شکل پیش‌فرض بسته است. CORS_ORIGINS آرایهٔ JSON از originهای دقیق است. DB_POOL_SIZE ظرفیت هر پردازش و DB_TIMEOUT بر حسب ثانیه است. برای tracing اختیاری، extra با نام telemetry و متغیر OTEL_EXPORTER_OTLP_ENDPOINT را تنظیم کنید.
+- تست‌های پیش‌فرض دیتابیس زنده لازم ندارند. تست یکپارچه فقط روی سرویس دورریختنی محلی با نام arxmod_test یا شمارهٔ ۱۵ Redis اجرا می‌شود. نام تست به تنهایی تضمین جداسازی نیست. حساب و سرور را هم جدا نگه دارید. تست SQL روی پایگاه تست migration اجرا می‌کند. نمونه‌های چهار موتور در .github/workflows/ci.yml هستند.
 
 ```bash
-cd backend
-cp .env.example .env
-# Edit .env → DATABASE_URL=mysql+asyncmy://USER:PASS@mysql-hostname:3306/dispatcher
-docker network create net  # once, if not exists
-docker compose up -d --build
+ruff check .
+ruff format --check .
+mypy kernel modules api_server
+pytest -q
+TEST_DATABASE_URL=postgresql://localhost:5432/arxmod_test pytest -q integration
 ```
 
-Other containers on `net` reach the API at `http://arxmod:8000`.
-
-## Configuration
-
-All settings are loaded from environment variables or `.env` file:
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DATABASE_URL` | `mysql+asyncmy://routeplanner:routeplanner@127.0.0.1:3307/dispatcher` | Async SQLAlchemy connection string |
-| `JWT_SECRET_KEY` | `change-me-in-production` | HMAC signing key for JWT |
-| `ACCESS_TOKEN_TTL_MINUTES` | `15` | Access token lifetime |
-| `REFRESH_TOKEN_TTL_DAYS` | `14` | Refresh token lifetime |
-| `LOG_LEVEL` | `INFO` | Logging level |
-| `API_VERSION_HEADER` | `v1` | X-API-Version response header value |
-| `PASSWORD_HASH_ITERATIONS` | `390000` | PBKDF2 iteration count |
-
-## API Endpoints
-
-### Response Contract
-
-All responses (success and error) follow a uniform envelope:
-
-```json
-{
-  "status": true,
-  "message": "ok",
-  "data": { ... },
-  "code": 200
-}
-```
-
-See `kernel/http/response.py` for details.
-
-### Available Endpoints
-
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/health` | — | Health check (DB status + timestamp) |
-| `POST` | `/api/v1/auth/login` | — | Login → access + refresh tokens |
-| `POST` | `/api/v1/auth/refresh` | — | Refresh access token |
-| `POST` | `/api/v1/auth/logout` | — | Revoke refresh token |
-| `GET` | `/api/v1/auth/me` | Bearer | Current user info + roles + permissions |
-| `GET` | `/api/v1/auth/users` | `auth.manage_users` | List all users |
-| `POST` | `/api/v1/auth/users` | `auth.manage_users` | Create user |
-| `POST` | `/api/v1/auth/users/{id}/roles` | `auth.manage_users` | Assign role to user |
-| `GET` | `/api/v1/auth/roles` | `auth.manage_roles` | List roles |
-| `POST` | `/api/v1/auth/roles` | `auth.manage_roles` | Create role |
-| `GET` | `/api/v1/auth/permissions` | `auth.manage_roles` | List permissions |
-| `POST` | `/api/v1/auth/permissions` | `auth.manage_roles` | Create permission |
-| `POST` | `/api/v1/auth/roles/{id}/permissions` | `auth.manage_roles` | Grant permission to role |
-
-> Domain modules (customers, visits, etc.) will add their own endpoints as they are developed. See the [Module Development Guide](docs/MODULE_DEVELOPMENT_GUIDE.md) for how to build new modules.
-
-## Bootstrap First Admin
-
-Create the first admin user via CLI (only works when no users exist):
-
-```bash
-# Local:
-python scripts/bootstrap_admin.py \
-  --username admin@gwm.local \
-  --password 'AdminPassword123' \
-  --full-name 'System Admin'
-
-# Docker:
-docker exec arxmod python scripts/bootstrap_admin.py \
-  --username admin@gwm.local \
-  --password 'AdminPassword123' \
-  --full-name 'System Admin'
-```
-
-## ETL from Legacy Desktop SQLite
-
-ETL scripts import data from the legacy desktop9 SQLite `.db` files into MySQL:
-
-```bash
-export DATABASE_URL=mysql+asyncmy://routeplanner:routeplanner@127.0.0.1:3307/dispatcher
-
-# Run all ETL scripts in dependency order:
-python scripts/etl_sqlite_all_to_mysql.py /path/to/planner.db
-
-# With dry-run:
-python scripts/etl_sqlite_all_to_mysql.py /path/to/planner.db --dry-run
-
-# With metric recomputation:
-python scripts/etl_sqlite_all_to_mysql.py /path/to/planner.db --recompute-metrics
-
-# Or run individual scripts:
-python scripts/etl_sqlite_customers_to_mysql.py /path/to/planner.db
-python scripts/etl_sqlite_visits_to_mysql.py /path/to/planner.db
-python scripts/etl_sqlite_callins_to_mysql.py /path/to/planner.db
-python scripts/etl_sqlite_settings_to_mysql.py /path/to/planner.db
-python scripts/etl_sqlite_routes_to_mysql.py /path/to/planner.db
-python scripts/etl_sqlite_operational_tasks_to_mysql.py /path/to/planner.db
-python scripts/etl_sqlite_customer_metrics_to_mysql.py /path/to/planner.db
-```
-
-> **Note:** ETL scripts reference domain module models. They will be updated as modules are rebuilt with the new standardized architecture.
-
-## Tests
-
-```bash
-export DATABASE_URL=...
-alembic upgrade head
-pytest -v
-```
-
-## Legacy Desktop Reference
-
-Domain columns and ETL semantics follow **`desktop9/`** (vendored at repo root). The web app does **not** import the desktop tree at runtime — it serves only as the historical specification.
+آزمون‌های معماری importهای مستقیم را بررسی می‌کنند. در ماژول‌های دامنه، قراردادهای ارتباطی را در public.py نگه دارید. درگاه و DTO را در application، پیاده‌سازی ORM را در infrastructure و تبدیل خطا به پاسخ را در http قرار دهید. برای نوشتن هم‌زمان چند موجودیت از یک مرز تراکنش استفاده کنید.

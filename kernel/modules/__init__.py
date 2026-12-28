@@ -1,1 +1,1 @@
-"""Optional: shared module registry helpers."""
+"""Module manifests, discovery and dependency ordering."""

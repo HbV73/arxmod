@@ -9,7 +9,6 @@ import structlog
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
-    from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 def configure_structlog(log_level: str = "INFO") -> None:
@@ -29,15 +28,13 @@ def configure_structlog(log_level: str = "INFO") -> None:
     )
 
 
-def setup_telemetry(app: FastAPI, engine: AsyncEngine) -> None:
-    # Standard OTLP env: OTEL_EXPORTER_OTLP_ENDPOINT (e.g. http://jaeger:4318/v1/traces)
+def setup_telemetry(app: FastAPI) -> None:
     if not os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip():
         return
 
     from opentelemetry import trace
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-    from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
     from opentelemetry.sdk.resources import Resource
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import BatchSpanProcessor
@@ -48,4 +45,3 @@ def setup_telemetry(app: FastAPI, engine: AsyncEngine) -> None:
     provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
     trace.set_tracer_provider(provider)
     FastAPIInstrumentor.instrument_app(app)
-    SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)

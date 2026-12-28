@@ -1,41 +1,34 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "arxmod"
-version = "0.1.0"
-description = "Arxmod — modular application kernel (FastAPI + MySQL)"
+version = "0.2.0"
+description = "Modular FastAPI kernel with replaceable storage"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-  "fastapi>=0.115.0,<0.116",
-  "uvicorn[standard]>=0.32.0,<0.33",
-  "sqlalchemy>=2.0.36,<2.1",
-  "alembic>=1.14.0,<2",
-  "asyncmy>=0.2.9,<0.3",
-  "pymysql>=1.1.0,<2",
-  "PyJWT>=2.10.0,<3",
-  "cryptography>=41.0.0",
-  "pydantic-settings>=2.6.0,<3",
-  "structlog>=24.4.0,<26",
-  "opentelemetry-api>=1.28.0,<2",
-  "opentelemetry-sdk>=1.28.0,<2",
-  "opentelemetry-exporter-otlp-proto-http>=1.28.0,<2",
-  "opentelemetry-instrumentation-fastapi>=0.49b0,<1",
-  "opentelemetry-instrumentation-sqlalchemy>=0.49b0,<1",
+ "fastapi>=0.169,<1","uvicorn>=0.32,<1","sqlalchemy[asyncio]>=2.0.36,<2.1",
+ "alembic>=1.16,<2","psycopg[binary]>=3.2,<4","asyncmy>=0.2.10,<0.4",
+ "cryptography>=44","pymongo>=4.13,<5","redis>=7.4,<8",
+ "pydantic-settings>=2.7,<3","structlog>=24,<27"
 ]
-
 [project.optional-dependencies]
-dev = [
-  "pytest>=8.3.0,<9",
-  "httpx>=0.27.0,<0.29",
-]
+dev=["pytest>=8,<10","pytest-asyncio>=1,<2","httpx2>=2,<3","mypy>=1.14,<3","ruff>=0.11,<1"]
+telemetry=["opentelemetry-sdk>=1.28,<2","opentelemetry-exporter-otlp-proto-http>=1.28,<2","opentelemetry-instrumentation-fastapi>=0.49b0,<1"]
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["kernel*", "modules*", "api_server*"]
-exclude = ["tests*", "alembic*", "scripts*"]
-
+include=["kernel*","modules*","api_server*"]
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+pythonpath=["."]
+testpaths=["tests"]
+asyncio_mode="auto"
+asyncio_default_fixture_loop_scope="function"
+[tool.ruff]
+line-length=100
+[tool.ruff.lint]
+select=["F","I","E4","E7","E9","UP"]
+[tool.mypy]
+check_untyped_defs=true
+ignore_missing_imports=true
