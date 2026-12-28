@@ -15,6 +15,7 @@ class Module:
     lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None
     load_models: Callable[[], None] | None = None
     public: bool = False
+    storage: str | None = None
 
 
 def ordered(items: Iterable[Module]) -> list[Module]:
@@ -60,6 +61,11 @@ def discover(enabled: list[str] | None = None) -> list[Module]:
         spec = import_module(f"modules.{folder.name}.module").module
         if not isinstance(spec, Module) or spec.name != folder.name:
             raise ValueError(f"Invalid module {folder.name}")
+        manifest = import_module(f"modules.{folder.name}.module")
+        if spec.storage is None and hasattr(manifest, "storage"):
+            from dataclasses import replace
+
+            spec = replace(spec, storage=manifest.storage)
         items.append(spec)
     if enabled is not None and set(enabled) != {s.name for s in items}:
         raise ValueError("Unknown enabled module")

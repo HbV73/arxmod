@@ -1,4 +1,4 @@
-# Arx CLI 0.3.0
+# Arx CLI 0.4.0
 
 [فارسی](fa/CLI.md) · [Home](../README.md)
 
@@ -92,7 +92,7 @@ arx doctor
 
 Expected graph: `{"billing": [], "notifications": ["billing"]}`. Mermaid arrows point from a consumer to its dependencies. Graph/list use the static project scan, including disabled modules. Generation creates files exclusively and cleans up its own new files after ordinary write/format errors; if Ruff is installed it sorts imports and formats Python. Finish each generation before starting another, especially SQL revisions.
 
-Init copies the current source kernel, CLI templates, initial SQL revision, base tests, lock file, README and this CLI guide; it creates a minimal .env.example. It excludes business modules, later migrations, .env, Git history and extra documentation files. Copy the full docs directory from the original source if desired. Init does not install dependencies, create a Git repository, start services or migrate data.
+Init includes the kernel, CLI templates, initial SQL revision, base tests, lock file, README, deployment templates and bilingual guides. It excludes application modules, extra revisions, .env and Git history. Install dependencies separately.
 
 ## Validation and exit status
 

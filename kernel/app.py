@@ -10,6 +10,9 @@ from pydantic import BaseModel
 from starlette.middleware.cors import CORSMiddleware
 
 from kernel.config import Settings
+from kernel.extensions.access import TenantStore, tenant, token_provider
+from kernel.extensions.events import EventBus
+from kernel.extensions.plugins import installed
 from kernel.http.error_handlers import register_exception_handlers
 from kernel.http.middleware import APIVersionMiddleware, RequestIdMiddleware
 from kernel.http.response import ApiResponse
@@ -17,7 +20,7 @@ from kernel.modules.registry import Module, discover, ordered
 from kernel.observability import configure_structlog, setup_telemetry
 from kernel.persistence.factory import PortableStore, connect
 from kernel.persistence.ports import Backend
-from kernel.security import require_principal
+from kernel.security import Principal, require_principal
 
 
 class Health(BaseModel):
@@ -34,20 +37,46 @@ def create_app(
     configure_structlog(s.log_level)
     specs = ordered(extensions) if extensions is not None else discover(s.enabled_modules)
 
+    specs = ordered([*specs, *installed(s.enabled_extensions)])
+    scoped = "tenancy" in s.features
+    if scoped and any(mod.storage not in {"store", "none"} for mod in specs):
+        raise ValueError("Tenancy requires explicit store or none storage")
+
+    async def bind_tenant(user: Principal = Depends(require_principal)):
+        from fastapi import HTTPException
+
+        if not user.tenant:
+            raise HTTPException(403, "Tenant required")
+        token = tenant.set(user.tenant)
+        try:
+            yield
+        finally:
+            tenant.reset(token)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         async with AsyncExitStack() as stack:
             db = factory(s)
             stack.push_async_callback(db.close)
-            app.state.backend = db
-            app.state.store = PortableStore(db)
-            app.state.authenticate = None
+            app.state.store = TenantStore(db) if scoped else PortableStore(db)
+            app.state.backend = app.state.store if scoped else db
+            app.state.ping = db.ping
+            provider = token_provider(s) if "auth" in s.features else None
+            app.state.authenticate = provider
+            if "events" in s.features:
+                app.state.events = EventBus()
+            if "jobs" in s.features:
+                from kernel.extensions.jobs import Jobs
+
+                app.state.jobs = Jobs(s.queue_path, scoped, "scheduler" in s.features)
             for mod in specs:
                 if mod.lifespan:
                     await stack.enter_async_context(mod.lifespan(app))
+            if provider and app.state.authenticate is not provider:
+                raise RuntimeError("Conflicting authentication providers")
             yield
 
-    app = FastAPI(title="ArxMod", version="0.3.0", lifespan=lifespan)
+    app = FastAPI(title="ArxMod", version="0.4.0", lifespan=lifespan)
     register_exception_handlers(app)
     if s.cors_origins:
         app.add_middleware(
@@ -69,7 +98,7 @@ def create_app(
     async def ready(response: Response) -> ApiResponse[Health]:
         try:
             async with asyncio.timeout(s.db_timeout):
-                await app.state.backend.ping()
+                await app.state.ping()
         except Exception as exc:
             structlog.get_logger().warning("storage_unavailable", kind=type(exc).__name__)
             response.status_code = 503
@@ -93,7 +122,9 @@ def create_app(
         app.include_router(
             mod.router,
             prefix="/api/v1",
-            dependencies=[] if mod.public else [Depends(require_principal)],
+            dependencies=[Depends(bind_tenant)]
+            if scoped
+            else ([] if mod.public else [Depends(require_principal)]),
         )
     setup_telemetry(app)
     return app

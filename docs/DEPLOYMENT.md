@@ -1,5 +1,7 @@
 # Deployment and observability
 
+This guide describes default behavior. See [optional features](EXTENSIONS.md) for changes to authentication, storage access and background processing.
+
 [فارسی](fa/DEPLOYMENT.md) · [Home](../README.md)
 
 ## Local development

@@ -1,7 +1,7 @@
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKENDS = {
@@ -16,6 +16,14 @@ BACKENDS = {
 }
 
 
+class Credential(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    subject: str = Field(min_length=1)
+    tenant: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{1,64}$")
+    roles: frozenset[str] = frozenset()
+    expires_at: int = Field(gt=0)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
     environment: Literal["development", "testing", "production"] = "development"
@@ -25,6 +33,13 @@ class Settings(BaseSettings):
     cors_origins: list[str] = []
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     enabled_modules: list[str] | None = None
+    enabled_extensions: list[str] = []
+    features: frozenset[Literal["auth", "rbac", "tenancy", "events", "jobs", "scheduler"]] = (
+        frozenset()
+    )
+    auth_tokens: dict[str, Credential] = Field(default_factory=dict, repr=False)
+    role_permissions: dict[str, frozenset[str]] = {}
+    queue_path: str = Field(default="arx-jobs.sqlite3", min_length=1)
     api_version_header: Literal["v1"] = "v1"
 
     @property
@@ -33,6 +48,24 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_settings(self) -> Self:
+        import re
+
+        for feature, dependency in (("tenancy", "auth"), ("rbac", "auth"), ("scheduler", "jobs")):
+            if feature in self.features and dependency not in self.features:
+                raise ValueError(f"{feature} requires {dependency}")
+        if "jobs" in self.features and self.queue_path == ":memory:":
+            raise ValueError("Jobs require a persistent file")
+        if "auth" in self.features and not self.auth_tokens:
+            raise ValueError("Configure AUTH_TOKENS")
+        for digest, record in self.auth_tokens.items():
+            if not re.fullmatch("[0-9a-f]{64}", digest):
+                raise ValueError("Expected SHA-256 token fingerprint")
+            if "tenancy" in self.features and not record.tenant:
+                raise ValueError("Every token needs a tenant")
+            if record.roles and (
+                "rbac" not in self.features or record.roles - self.role_permissions.keys()
+            ):
+                raise ValueError("Roles require RBAC and explicit permission mappings")
         raw = self.database_url.get_secret_value()
         try:
             scheme, host, path = raw.split(":", 1)[0], urlsplit(raw).hostname, urlsplit(raw).path

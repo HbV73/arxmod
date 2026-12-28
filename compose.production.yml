@@ -1,0 +1,36 @@
+x-runtime: &runtime
+  build: .
+  env_file: .env
+  environment:
+    ENVIRONMENT: production
+    QUEUE_PATH: /var/lib/arxmod/jobs.sqlite3
+  read_only: true
+  tmpfs: [/tmp]
+  volumes: [queue:/var/lib/arxmod]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+services:
+  migrate:
+    <<: *runtime
+    command: ["python", "-m", "kernel.migrate"]
+  api:
+    <<: *runtime
+    restart: unless-stopped
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=6)"]
+      interval: 15s
+      timeout: 8s
+      retries: 4
+  worker:
+    <<: *runtime
+    profiles: [jobs]
+    command: ["python", "-m", "kernel.worker"]
+    stop_grace_period: 75s
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+volumes:
+  queue: {}

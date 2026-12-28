@@ -8,7 +8,7 @@ COPY kernel kernel
 COPY modules modules
 COPY alembic alembic
 COPY alembic.ini .
-RUN uv sync --frozen --no-dev --no-editable && useradd --create-home app
+RUN mkdir -p /var/lib/arxmod && uv sync --frozen --no-dev --no-editable && useradd --create-home app && chown app:app /var/lib/arxmod
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 USER app
 EXPOSE 8000

@@ -1,5 +1,7 @@
 # Security and identity extension
 
+This guide describes default behavior. See [optional features](EXTENSIONS.md) for changes to authentication, storage access and background processing.
+
 [فارسی](fa/SECURITY.md) · [Home](../README.md)
 
 ## Implemented controls
@@ -53,6 +55,6 @@ Pass identity_lifespan(verified_provider) as the identity Module's lifespan and 
 
 ## Not included in this release
 
-No JWT issuing/verification, refresh-token lifecycle, password hashing, users/roles, multi-tenancy, session revocation, rate limiter, secrets manager or audit log implementations are shipped. Add them as product-owned extensions. For shared SaaS deployment, tenant context must be verified server-side and enforced on every storage operation; namespace labels alone are insufficient. Keep the kernel fail-closed and use a security review before public rollout.
+No JWT issuing/verification, refresh-token lifecycle, password hashing, user administration, session revocation, rate limiter, secrets manager or audit log implementations are shipped. Add them as product-owned extensions. For shared SaaS deployment, tenant context must be verified server-side and enforced on every storage operation; namespace labels alone are insufficient. Keep the kernel fail-closed and use a security review before public rollout.
 
 Source: kernel/security/__init__.py, kernel/app.py, kernel/config.py, kernel/http/error_handlers.py and middleware.py.

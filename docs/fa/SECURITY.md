@@ -1,5 +1,7 @@
 # امنیت و توسعه احراز هویت
 
+این راهنما حالت پیش‌فرض را توضیح می‌دهد. برای تغییر رفتار احراز هویت، دسترسی به داده و اجرای کارها [امکانات اختیاری](EXTENSIONS.md) را ببینید.
+
 [English](../SECURITY.md) · [صفحه اصلی](../../README.md)
 
 Router ماژول خصوصی به‌صورت پیش‌فرض Depends(require_principal) دارد. بدون Provider یا با خروجی None، پاسخ 401 همراه WWW-Authenticate: Bearer است. Principal یک dataclass ثابت با subject رشته‌ای و permissions از نوع frozenset[str] است. require_permission(code) عضویت دقیق را می‌سنجد و در صورت نبود مجوز 403 می‌دهد. مجوز Admin ضمنی ندارد. Module(public=True) تمام Router را عمومی می‌کند. مسیرهای سلامت و OpenAPI خارج از این محدودیت هستند.
@@ -51,6 +53,6 @@ identity_lifespan(verified_provider) را به عنوان lifespan ماژول ه
 
 ## خارج از نسخه فعلی
 
-صدور و اعتبارسنجی JWT، Refresh Token، Password Hash، مدیریت کاربر و نقش، Multi-Tenancy، ابطال Session، Rate Limiter، Secrets Manager و Audit Log آماده وجود ندارند. این قابلیت‌ها در ماژول‌های محصول طراحی می‌شوند. در SaaS شناسه Tenant باید سمت سرور اعتبارسنجی و در هر عملیات داده enforce شود؛ صرف پیشوندگذاری برای جداسازی کافی نیست. قبل از انتشار عمومی بازبینی امنیت انجام دهید.
+صدور و اعتبارسنجی JWT، Refresh Token، Password Hash، پنل مدیریت کاربر و نقش، ابطال Session، Rate Limiter، Secrets Manager و Audit Log آماده وجود ندارند. این قابلیت‌ها در ماژول‌های محصول طراحی می‌شوند. در SaaS شناسه Tenant باید سمت سرور اعتبارسنجی و در هر عملیات داده enforce شود؛ صرف پیشوندگذاری برای جداسازی کافی نیست. قبل از انتشار عمومی بازبینی امنیت انجام دهید.
 
 مرجع kernel/security/__init__.py، kernel/app.py، kernel/config.py و kernel/http است.

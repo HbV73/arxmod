@@ -1,10 +1,10 @@
-# ArxMod 0.3.0
+# ArxMod 0.4.0
 
 A modular FastAPI application kernel with configurable asynchronous persistence, module discovery and development tooling.
 
 ArxMod starts with an empty business-module directory. It provides HTTP conventions, lifecycle management, persistence adapters, security extension points and a CLI for building modules. PostgreSQL is the default storage engine. MySQL, MongoDB and Redis are supported through configuration and adapters.
 
-**Release scope:** a modular monolith foundation. User management, token issuance, tenant isolation, job queues and business functionality must be implemented by the application.
+Optional service authentication, role permissions, shared-store tenancy, local events, durable single-host jobs and interval schedules are disabled by default. See [configuration](docs/EXTENSIONS.md) and [راهنمای فارسی](docs/fa/EXTENSIONS.md).
 
 ## Quick start
 
@@ -69,7 +69,7 @@ Generated routes require an authentication provider by default. See the [securit
 | Tests, CI and troubleshooting | [Testing](docs/TESTING.md) | [تست](docs/fa/TESTING.md) |
 | Deployment and observability | [Deployment](docs/DEPLOYMENT.md) | [استقرار](docs/fa/DEPLOYMENT.md) |
 
-In 0.3.0, `arx init` copies this README and `docs/CLI.md` from the source tree. The additional guides remain in the original repository. To make the full documentation available in a generated project, copy the source project's entire `docs/` directory into it. No generator behavior was changed by this documentation update.
+The `arx init` command now includes the bilingual guides, worker and deployment configuration.
 
 ## Repository layout
 

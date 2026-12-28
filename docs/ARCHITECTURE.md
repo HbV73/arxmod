@@ -1,10 +1,12 @@
 # Architecture and dependency rules
 
+This guide describes default behavior. See [optional features](EXTENSIONS.md) for changes to authentication, storage access and background processing.
+
 [فارسی](fa/ARCHITECTURE.md) · [Home](../README.md)
 
 ## Runtime topology
 
-ArxMod 0.3.0 is a modular monolith with application ports and infrastructure adapters. It is designed to add product features without modifying kernel discovery. The CLI is development tooling.
+ArxMod 0.4.0 is a modular monolith with application ports and infrastructure adapters. It is designed to add product features without modifying kernel discovery. The CLI is development tooling.
 
 ```mermaid
 flowchart TD

@@ -3,7 +3,8 @@ import asyncio
 from alembic import context
 from kernel.config import Settings
 from kernel.db import Base
-from kernel.modules.registry import discover
+from kernel.extensions.plugins import installed
+from kernel.modules.registry import discover, ordered
 from kernel.persistence.sql import SQL
 
 
@@ -27,7 +28,7 @@ async def main():
     s = Settings()
     if s.backend not in {"postgresql", "mysql"}:
         raise RuntimeError("Alembic requires PostgreSQL or MySQL")
-    for mod in discover(s.enabled_modules):
+    for mod in ordered([*discover(s.enabled_modules), *installed(s.enabled_extensions)]):
         if mod.load_models:
             mod.load_models()
     db = SQL(s)

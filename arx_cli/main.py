@@ -89,13 +89,28 @@ def initialize(target):
             "alembic/versions/0001_storage.py",
             "modules/__init__.py",
             ".github/workflows/ci.yml",
-            "docs/CLI.md",
+            "tests/test_extensions.py",
+            "compose.production.yml",
             "integration/test_backends.py",
             "tests/test_kernel.py",
             "tests/test_architecture.py",
             "tests/test_cli.py",
         )
     ]
+    for folder in ("docs", "docs/fa"):
+        sources.extend(
+            Path(folder) / f"{name}.md"
+            for name in (
+                "ARCHITECTURE",
+                "CLI",
+                "DATABASE",
+                "DEPLOYMENT",
+                "MODULE_DEVELOPMENT",
+                "SECURITY",
+                "TESTING",
+                "EXTENSIONS",
+            )
+        )
     for d in ("kernel", "api_server", "arx_cli"):
         sources.extend(Path(d).rglob("*.py"))
     sources.extend(Path("arx_cli/templates").glob("*.tpl"))

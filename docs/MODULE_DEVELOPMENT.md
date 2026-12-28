@@ -1,5 +1,7 @@
 # Module development and practical examples
 
+This guide describes default behavior. See [optional features](EXTENSIONS.md) for changes to authentication, storage access and background processing.
+
 [فارسی](fa/MODULE_DEVELOPMENT.md) · [Home](../README.md)
 
 ## Choose a template

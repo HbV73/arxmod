@@ -11,3 +11,5 @@ build/
 !.env.example
 .ruff_cache/
 .coverage
+
+arx-jobs.sqlite3*

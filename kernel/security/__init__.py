@@ -9,6 +9,9 @@ class Principal:
     subject: str
     permissions: frozenset[str] = frozenset()
 
+    tenant: str | None = None
+    roles: frozenset[str] = frozenset()
+
 
 class Authenticator(Protocol):
     async def __call__(self, request: Request) -> Principal | None: ...

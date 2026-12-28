@@ -1,5 +1,7 @@
 # Configuration, persistence and migrations
 
+This guide describes default behavior. See [optional features](EXTENSIONS.md) for changes to authentication, storage access and background processing.
+
 [فارسی](fa/DATABASE.md) · [Home](../README.md)
 
 Settings reads .env and environment variables (environment takes precedence). Unknown fields are ignored. One backend is selected per app instance using the URL scheme. There is no automatic data replication or migration between engines.

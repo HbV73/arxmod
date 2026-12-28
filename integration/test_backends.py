@@ -69,3 +69,26 @@ async def test_storage(settings):
             await s.delete(k)
         finally:
             await db.close()
+
+
+async def test_tenant_storage(settings):
+    from kernel.extensions.access import TenantStore, tenant
+
+    db = connect(settings)
+    scoped = TenantStore(db)
+    key = uuid4().hex
+
+    async def check(org):
+        scope = tenant.set(org)
+        try:
+            await scoped.put(key, org)
+            await asyncio.sleep(0.01)
+            assert await scoped.get(key) == org
+            assert await scoped.delete(key)
+        finally:
+            tenant.reset(scope)
+
+    try:
+        await asyncio.gather(check("one"), check("two"))
+    finally:
+        await db.close()
