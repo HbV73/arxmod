@@ -1,127 +1,107 @@
-# راهنمای Arx CLI در نسخهٔ ۰٫۳
+# Arx CLI 0.3.0
 
-این ابزار از ریشهٔ پروژه اجرا می‌شود. کد اجراشوندهٔ ماژول‌های تولیدی هیچ وابستگی به CLI ندارد. برای نصب از Python 3.11 یا جدیدتر استفاده کنید. دستورهای این راهنما برای Bash هستند.
+[فارسی](fa/CLI.md) · [Home](../README.md)
 
-## شروع و کنترل سلامت
+## Setup
 
 ```bash
 uv sync --locked --extra dev
 source .venv/bin/activate
 arx --help
-arx module:list
-arx module:validate
-arx doctor
 ```
 
-در پروژهٔ خالی خروجی فهرست خالی طبیعی است. اگر arx پیدا نشد، پس از sync از `uv run --locked arx --help` استفاده کنید. در نصب با pip، تغییر entry point نیازمند اجرای دوبارهٔ `python -m pip install -e '.[dev]'` است.
+Equivalent invocation without activation: `uv run --locked arx --help`. The console script is declared in `pyproject.toml` as `arx_cli.main:main`. All commands run from an ArxMod source root containing `kernel/modules/registry.py` and `modules/__init__.py`. The CLI uses argparse and packaged text templates. Every subcommand accepts `-h` / `--help`.
 
-## ساخت اولین ماژول
+## Complete command reference
 
-در یک شاخهٔ آزمایشی، دستورهای زیر یک ماژول خصوصی با DTO تایپ‌دار و چهار عملیات HTTP می‌سازند. مثال‌ها جزو هسته نصب نشده‌اند.
+| Command | Positional arguments | Options besides help | Result |
+| --- | --- | --- | --- |
+| `arx init ../product` | destination (required) | `--dry-run` | New source tree based on the current kernel |
+| `arx make:module contacts` | module name (required) | See next table | New module and optional SQL revision |
+| `arx make:controller contacts SearchController` | module, optional label | `--dry-run` | HTTP controller class with execute stub |
+| `arx make:service contacts SearchService` | module, optional label | `--dry-run` | Application service class with execute stub |
+| `arx make:repository contacts SearchRepository` | module, optional label | `--dry-run` | Protocol in application and Adapter stub in infrastructure |
+| `arx make:model contacts ContactRow` | module, optional label | `--dry-run` | SQLAlchemy model with 96-character string ID |
+| `arx make:usecase contacts CreateContact` | module, optional label | `--dry-run` | Application use case with execute stub |
+| `arx make:migration contacts` | module (required) | `--dry-run` | New revision after current Alembic head |
+| `arx make:event contacts ContactCreated` | module, optional label | `--dry-run` | Frozen dataclass with string ID in domain |
+| `arx make:test contacts SearchContract` | module, optional label | `--dry-run` | Test that asserts manifest name |
+| `arx module:list` | none | none | Sorted discovered names on stdout |
+| `arx module:validate contacts` | optional module name | none | Static validation |
+| `arx module:graph` | none | `--format mermaid\|json` (default mermaid) | Dependency graph |
+| `arx doctor` | none | none | Static checks, active storage compatibility and OpenAPI construction |
+
+Component generation requires an existing module manifest. Optional labels default to the module name converted to PascalCase followed by the command kind in title case (e.g. ContactsService). Explicit labels must match `[A-Z][A-Za-z0-9]{0,62}`; reserved labels True, None, False, Base, Protocol, Adapter, String and Mapped are rejected. File names use the generator's capital-to-underscore conversion (e.g. SearchService becomes search_service.py). Controller, service, usecase and repository stubs require implementation and wiring. Events are data classes only. Models are SQL-specific and must be imported by load_models. Manual migration skeletons raise NotImplementedError in both directions until completed. Extra components are not automatically registered as routes.
+
+## make:module options
+
+| Flag | Values / default | Effect |
+| --- | --- | --- |
+| name | required snake_case name | New directory under modules |
+| `--type` | simple (default), domain, integration | Template structure |
+| `--storage` | store (default), none, sql, mongo, redis | Repository selection |
+| `--with-tests` / `--no-with-tests` | on by default | Generate service and API test pair |
+| `--with-docs` / `--no-with-docs` | on by default | Generate module README |
+| `--public` | off | Make the entire module router public |
+| `--crud` | off | Generate POST, GET-by-key, PUT and DELETE |
+| `--schema JSON_FILE` | unset | Read flat field map and enable CRUD |
+| `--depends DEPENDS` | empty; repeatable | Declare existing module dependency |
+| `--dry-run` | off | Plan and print destination paths without writing |
+
+Names and field names match `[a-z][a-z0-9]*(?:_[a-z0-9]+)*`, maximum 40 characters, excluding Python keywords. Schema fields also reject Pydantic BaseModel attribute names and the model_ prefix. Existing destinations, duplicate/missing dependencies and symlinks are rejected by generation checks. Dry run may inspect the schema, manifests or migration history. SQL dry runs can produce different random revision names from actual generation. There is no force-overwrite option.
+
+### Template matrix
+
+| Template | Layout addition |
+| --- | --- |
+| simple | application DTO and service; HTTP routes |
+| domain | domain/entities.py contains Pydantic Record, domain/exceptions.py contains DomainError |
+| integration | application/gateway.py and infrastructure/client.py (injected async transport) |
+
+All storage modes except none add repository ports, adapter, controller and injection code. SQL also adds model metadata and an initial revision. With none, the service is a synchronous ping returning pong. Integration adds a Gateway and ClientAdapter even with none; the default ping does not call the external service.
+
+### Schema format
 
 ```bash
-printf '%s\n' '{"full_name":"str","active":"bool","score":"int"}' > /tmp/contacts-fields.json
-arx make:module contacts --type domain --storage store --schema /tmp/contacts-fields.json --dry-run
-arx make:module contacts --type domain --storage store --schema /tmp/contacts-fields.json
-arx module:validate contacts
-arx doctor
+cat >/tmp/arx-contacts-fields.json <<'JSON'
+{"full_name":"str","active":"bool","score":"int","balance":"float"}
+JSON
+arx make:module contacts --type domain --storage store --schema /tmp/arx-contacts-fields.json --dry-run
+arx make:module contacts --type domain --storage store --schema /tmp/arx-contacts-fields.json
 pytest -q modules/contacts
 ```
 
-نام ماژول باید snake_case انگلیسی با حرف کوچک، حداکثر ۴۰ کاراکتر و غیر از کلمات رزروشدهٔ Python باشد. مسیر، فاصله، دو زیرخط پیاپی یا آغاز با عدد پذیرفته نمی‌شود. در صورت وجود مقصد یا symlink، تولید متوقف می‌شود. dry-run مسیرها را بدون نوشتن نمایش می‌دهد. در صورت خطای معمول نوشتن یا قالب‌بندی، فایل‌های تازهٔ همان عملیات جمع می‌شوند. هنگام تولید هم‌زمان در یک مخزن، ویرایش روی یک مقصد یا ایجاد هم‌زمان دو migration را انجام ندهید.
+Use a nonempty JSON object whose values are exactly str, int, float or bool. It is a custom flat map, not the full JSON Schema specification. All fields are required by the generated Pydantic model. Extra fields and non-finite floats are rejected. Without a schema the default record has a single value: str field. CRUD or schema with storage none is rejected. Without CRUD, the only module endpoint is GET /api/v1/NAME/ping.
 
-| گزینه | رفتار |
-|---|---|
-| --type simple | پیش‌فرض، DTO و سرویس سبک |
-| --type domain | مدل Record در domain، استثنای دامنه و DTO مبتنی بر موجودیت |
-| --type integration | قرارداد Gateway و ClientAdapter با تابع انتقال تزریقی. اتصال واقعی سرویس خارجی را خود پروژه تعیین می‌کند |
-| --crud | تولید مسیرهای ایجاد، خواندن، جایگزینی و حذف. بدون این گزینه فقط GET در /ping ماژول تولید می‌شود |
-| --schema FILE | فایل JSON تخت با map نام به str، int، float یا bool. همهٔ فیلدها اجباری‌اند. CRUD را فعال می‌کند. این قالب استاندارد کامل JSON Schema نیست |
-| --public | تمام مسیرهای این router را عمومی می‌کند. در حالت معمول خاموش است |
-| --depends NAME | نام یک ماژول موجود، قابل تکرار. وابستگی باید در تنظیمات فعال باشد |
-| --with-tests و --with-docs | هر دو پیش‌فرض فعال‌اند. برای غیرفعال‌سازی از --no-with-tests و --no-with-docs استفاده کنید |
-| --dry-run | پیش‌نمایش تمام دستورهای تولید |
+CRUD responses use ApiResponse[T]. POST generates a UUID hex key and returns 201 with data.key and data.record. GET returns the record; PUT creates or replaces it at the explicit key; DELETE returns true on successful deletion. Missing GET/DELETE return 404. Keys match `[a-zA-Z0-9._-]{1,96}`. Serialized payload size is limited to 60000 UTF-8 bytes. No list, search, PATCH, pagination, uniqueness rules or tenant filtering are generated.
 
-در نبود schema فیلد value از نوع str ساخته می‌شود. کلید رکورد حداکثر ۹۶ کاراکتر انگلیسی، عدد، نقطه، زیرخط یا خط تیره است. حجم JSON ذخیره‌شده حداکثر ۶۰۰۰۰ بایت UTF-8 است.
-
-### دسترسی و تست HTTP
-
-پیش‌فرض private است. بدون provider معتبر، پاسخ 401 طبیعی است. برای یک نمونهٔ عمومی موقت فقط روی محیط محلی، نام تازه‌ای انتخاب کنید و از --public استفاده کنید. برای برنامهٔ واقعی بررسی دسترسی سطح عملیات و مالکیت رکورد را اضافه کنید. برچسب private فقط احراز هویت را الزامی می‌کند.
+### Dependencies and project setup
 
 ```bash
-arx make:module sandbox_demo --crud --public
-python -m kernel.migrate
-uvicorn api_server:app --host 127.0.0.1 --port 8000
-```
-
-با دیتابیس توسعهٔ خالی و آماده، در ترمینال دوم اجرا کنید.
-
-```bash
-url=http://127.0.0.1:8000/api/v1/sandbox_demo
-curl -i -X POST "$url" -H 'Content-Type: application/json' -d '{"value":"hello"}'
-curl -i -X PUT "$url/item_1" -H 'Content-Type: application/json' -d '{"value":"سلام"}'
-curl -i "$url/item_1"
-curl -i -X DELETE "$url/item_1"
-```
-
-POST یک UUID جدید و پاسخ 201 می‌دهد. PUT روی کلید مشخص upsert می‌کند. خواندن یا حذف کلید ناموجود پاسخ 404 دارد. عملیات فهرست، جست‌وجو، فیلتر و pagination در این قرارداد تک‌کلیدی تعریف نشده‌اند. تست سرویس با Repository ساختگی و تست HTTP با router مجزا اجرا می‌شود. احراز هویت را روی برنامهٔ کامل بررسی کنید.
-
-## انتخاب Persistence
-
-| حالت | مقصد | نکته |
-|---|---|---|
-| store | رابط مشترک هسته با پیشوند ماژول | پیش‌فرض و قابل جابه‌جایی بین هر چهار موتور |
-| sql | جدول mod_NAME با شناسه و متن JSON | SQLAlchemy، PostgreSQL یا MySQL. revision اولیه در alembic/versions تولید می‌شود |
-| mongo | مجموعهٔ mod_NAME با _id و payload | MongoDB. محتوای payload رشتهٔ JSON است |
-| redis | کلید arxmod:mod:NAME:KEY | Redis. TTL خودکار ندارد |
-| none | بدون دیتابیس ماژول | با crud و schema ناسازگار است. خود هسته همچنان تنظیمات اتصال دارد |
-
-هر نمونهٔ برنامه یک DATABASE_URL دارد. ماژول‌های اختصاصی ناسازگار را هم‌زمان فعال نکنید. برای نمونه اگر ماژول‌های contacts از نوع store و conversations از نوع mongo دارید، با MongoDB می‌توانید ENABLED_MODULES=["contacts","conversations"] بگذارید. تغییر موتور داده‌های قبلی را منتقل نمی‌کند. برای store و sql روی دیتابیس SQL پس از بازبینی revisionها از `python -m kernel.migrate` استفاده کنید. تولید ماژول هیچ migration را اجرا نمی‌کند. انتخاب ماژول فعال مانع اجرای revisionهای Alembic نمی‌شود.
-
-## مدیریت پروژه و وابستگی‌ها
-
-```bash
+arx init ../my_product --dry-run
 arx init ../my_product
+cd ../my_product
+uv sync --locked --extra dev
+source .venv/bin/activate
 arx make:module billing --type domain --storage sql
-arx make:module stripe --type integration --storage none --depends billing
-arx module:graph
+arx make:module notifications --type integration --storage none --depends billing
 arx module:graph --format json
-arx module:list
-arx module:validate
-```
-
-init از ریشهٔ سورس، هسته، ابزارها، فایل قفل، مستندات، CI، تست‌های پایه و اولین migration را در مسیر جدید ایجاد می‌کند. فایل .env، تاریخچهٔ Git، ماژول‌های تجاری و revisionهای بعدی کپی نمی‌شوند. تغییرات محلی فایل‌های هسته و CI در پروژهٔ جدید هم حضور خواهند داشت. پوشهٔ مقصد باید تازه باشد. سپس در آن پروژه sync کنید.
-
-در نمودار Mermaid جهت فلش از مصرف‌کننده به وابستگی است. در JSON مقدار هر کلید آرایهٔ وابستگی‌های آن است. در module.py از انتساب مستقیم module = Module(...) با نام و tuple وابستگی صریح استفاده کنید. برای ارتباط بین ماژول‌ها فقط از public.py و با اعلام وابستگی استفاده کنید.
-
-## ایجاد اجزای تکمیلی
-
-```bash
-arx make:controller contacts SearchController
-arx make:service contacts SearchService
-arx make:repository contacts SearchRepository
-arx make:model contacts ContactRow
-arx make:usecase contacts CreateContact
-arx make:event contacts ContactCreated
-arx make:test contacts SearchContract
-arx make:migration contacts --dry-run
-```
-
-نام دوم PascalCase اختیاری است. فرمان‌ها فایل مستقل می‌سازند. controller، service، usecase و repository تکمیلی اسکلت متد دارند. رفتار و اتصال آن‌ها به مسیرها بر عهدهٔ توسعه‌دهنده است. event یک dataclass است و ارسال پیام ندارد. model مدل SQLAlchemy است و باید در load_models وارد شود. make:migration یک revision خام در ادامهٔ head ایجاد می‌کند. پیش از اجرا هر دو تابع upgrade و downgrade را پیاده کنید، در غیر این صورت اجرای آن عمداً متوقف خواهد شد. این دستور با migration اولیهٔ خودکار --storage sql تفاوت دارد.
-
-## اعتبارسنجی در CI و رفع خطا
-
-```bash
 arx module:validate
 arx doctor
-ruff check .
-ruff format --check .
-mypy kernel modules api_server arx_cli
-pytest -q
 ```
 
-اعتبارسنج AST بدون import کردن کد ماژول، نام و ساختار، وابستگی مفقود و حلقوی، مسیرهای تکراری صریح، importهای مطلق و نسبی، فایل‌های ضروری و وجود نام متدهای async قرارداد Repository را بررسی می‌کند. نبود جفت تست در قالب تولیدی هشدار است. بررسی امضاهای کامل، رفتار زمان اجرا و importهای پویا به تست و type checker نیاز دارند. برای تداخل میان چند ماژول اعتبارسنج را بدون نام اجرا کنید.
+Expected graph: `{"billing": [], "notifications": ["billing"]}`. Mermaid arrows point from a consumer to its dependencies. Graph/list use the static project scan, including disabled modules. Generation creates files exclusively and cleans up its own new files after ordinary write/format errors; if Ruff is installed it sorts imports and formats Python. Finish each generation before starting another, especially SQL revisions.
 
-doctor علاوه بر اعتبارسنجی، سازگاری موتور انتخابی با ماژول‌های فعال و ساخت OpenAPI را بررسی می‌کند. چون کد پروژه را import می‌کند، آن را در مخزن قابل اعتماد اجرا کنید. این فرمان اتصال یا lifespan را تست نمی‌کند. برای اتصال از /ready استفاده کنید. خروج موفق کد صفر، خطای بررسی کد ۱ و گزینهٔ نامعتبر کد ۲ دارد.
+Init copies the current source kernel, CLI templates, initial SQL revision, base tests, lock file, README and this CLI guide; it creates a minimal .env.example. It excludes business modules, later migrations, .env, Git history and extra documentation files. Copy the full docs directory from the original source if desired. Init does not install dependencies, create a Git repository, start services or migrate data.
 
-اگر فایل از قبل وجود دارد، نام تازه انتخاب کنید و تغییرات Git را بررسی کنید. اگر چند head در Alembic دارید، ابتدا تاریخچه را بررسی و ادغام کنید. برای اجرای تست دیتابیس واقعی، از راهنمای TEST_DATABASE_URL در README استفاده کنید.
+## Validation and exit status
+
+Validator checks Python syntax, literal Module manifests, graph cycles/missing dependencies, generated layout, explicit duplicate HTTP route decorators, declared public module imports (absolute and relative), inner-layer imports and presence of async Repository methods on Adapter. Missing generated test pairs produce warnings, not failures. Validation of a named module checks its own files and the project dependency graph; validate all modules to catch cross-module route collisions. Static analysis cannot establish behavioral correctness, full type signatures, dynamic imports, tenant isolation or every possible dynamic route conflict.
+
+Doctor first validates, checks native storage compatibility for enabled modules, then imports the trusted application and constructs OpenAPI. It does not start lifespan or ping a database. `/ready` is the runtime connectivity check.
+
+Typical successful output on an empty source tree: `OK: 0 modules` and `OK: application, configured modules and OpenAPI (offline)`. Exit code 0 indicates success; handled failures return 1, parser usage errors return 2. Unhandled library/import exceptions can also terminate nonzero. Use the accompanying diagnostic to fix the specific issue.
+
+## Source reference
+
+Implementation: `arx_cli/main.py` (parser and commands), `generate.py` (templates, schema, naming and writes), `validate.py` (AST checks), `templates/*.tpl` (generated code). Inspect actual usage with `arx COMMAND --help`. The additional architecture, development, persistence, deployment, testing and security guides are linked from the source README.
