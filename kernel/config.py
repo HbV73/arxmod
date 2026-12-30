@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
     environment: Literal["development", "testing", "production"] = "development"
     database_url: SecretStr = SecretStr("postgresql://localhost:5432/arxmod")
+    mysql_server_public_key: str | None = None
     db_timeout: float = Field(default=5, ge=1, le=120)
     db_pool_size: int = Field(default=10, ge=1, le=500)
     cors_origins: list[str] = []

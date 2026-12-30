@@ -225,3 +225,8 @@ def test_generic_500():
         r = c.get("/api/v1/broken", headers={"X-Request-Id": "trace-1"})
         assert r.status_code == 500 and "private" not in r.text
         assert r.headers["X-Request-Id"] == "trace-1"
+
+
+def test_mysql_rejects_malformed_pin():
+    with pytest.raises(ValueError):
+        SQL(cfg(database_url="mysql://localhost/db", mysql_server_public_key="invalid"))

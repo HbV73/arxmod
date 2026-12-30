@@ -97,3 +97,7 @@ alembic revision --autogenerate -m "add contact index"
 Alternatively use arx make:migration contacts and implement both functions manually. Review each revision, test upgrade against disposable SQL and plan backups before destructive downgrades. Never import today's ORM model into historical revisions. Online autogeneration ignores reflected tables absent from metadata; it may still propose other destructive changes. ENABLED_MODULES controls loaded metadata, not execution of already existing revision files. Mongo/Redis schema evolution and cross-engine data transfer require product-specific scripts and explicit testing.
 
 Source: kernel/config.py, persistence/{ports,factory,sql,document}.py, kernel/migrate.py, alembic/env.py, alembic/versions/0001_storage.py.
+
+## MySQL 8 authentication
+
+For error 2061 on an isolated local test network, set MYSQL_SERVER_PUBLIC_KEY to the trusted server RSA public key in PEM format, including both header lines. For a test container you control, use `export MYSQL_SERVER_PUBLIC_KEY="$(docker exec NAME cat /var/lib/mysql/public_key.pem)"` before running migrations and the API. Refresh it after server key rotation. This protects password exchange only. Use verified TLS for production traffic. Do not enable automatic key retrieval from an unverified endpoint.

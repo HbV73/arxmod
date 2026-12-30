@@ -24,6 +24,15 @@ class SQL:
         self.mysql = s.backend == "mysql"
         driver = "mysql+asyncmy" if self.mysql else "postgresql+psycopg"
         url = driver + ":" + s.database_url.get_secret_value().split(":", 1)[1]
+        options: dict[str, object] = {"connect_timeout": int(s.db_timeout)}
+        if self.mysql and s.mysql_server_public_key is not None:
+            from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
+            from cryptography.hazmat.primitives.serialization import load_pem_public_key
+
+            key = s.mysql_server_public_key.strip().encode("ascii")
+            if not isinstance(load_pem_public_key(key), RSAPublicKey):
+                raise ValueError("Expected MySQL RSA public key")
+            options["server_public_key"] = key
         self.engine = create_async_engine(
             url,
             pool_size=s.db_pool_size,
@@ -32,7 +41,7 @@ class SQL:
             pool_recycle=1800,
             pool_timeout=s.db_timeout,
             hide_parameters=True,
-            connect_args={"connect_timeout": int(s.db_timeout)},
+            connect_args=options,
         )
         self.sessions = async_sessionmaker(self.engine, expire_on_commit=False)
 

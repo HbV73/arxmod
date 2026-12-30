@@ -1,5 +1,5 @@
 FROM python:3.12-slim
-COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /usr/local/bin/uv
+RUN python -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: uv==0.13.15
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 COPY api_server api_server

@@ -97,3 +97,7 @@ alembic revision --autogenerate -m "add contact index"
 یا arx make:migration contacts و تکمیل دو جهت را انجام دهید. قبل از اعمال، SQL را بررسی و در DB موقت تست کنید. از وارد کردن ORM جاری داخل Migration قدیمی خودداری کنید. Autogenerate آنلاین جدول خارج از Metadata را نادیده می‌گیرد ولی سایر تغییرات مخرب ممکن است پیشنهاد شوند. ENABLED_MODULES فقط Metadata را انتخاب می‌کند و مانع اجرای revision موجود نمی‌شود. تغییر شکل داده Mongo/Redis و انتقال میان موتور‌ها نیاز به اسکریپت و تست محصول دارد.
 
 مرجع کد kernel/config.py، kernel/persistence، kernel/migrate.py و alembic/env.py است.
+
+## ورود به MySQL 8
+
+برای خطای ۲۰۶۱ در شبکه آزمایشی ایزوله، متغیر MYSQL_SERVER_PUBLIC_KEY را برابر محتوای کلید عمومی معتبر RSA سرور با قالب PEM و سطرهای آغاز و پایان قرار دهید. برای کانتینر آزمایشی خودتان پیش از اجرای Migration و برنامه، NAME را در دستور `export MYSQL_SERVER_PUBLIC_KEY="$(docker exec NAME cat /var/lib/mysql/public_key.pem)"` جایگزین کنید. پس از تعویض کلید سرور مقدار را به‌روز کنید. این روش فقط برای تبادل رمز است. برای ترافیک عملیاتی از TLS با اعتبارسنجی گواهی استفاده کنید.
