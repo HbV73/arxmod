@@ -1,5 +1,9 @@
 name: ArxMod
-on: [push, pull_request]
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches: ["**"]
 permissions:
   contents: read
 jobs:

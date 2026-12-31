@@ -216,7 +216,7 @@ def main() -> int:
     except ModuleNotFoundError as exc:
         print(f"arx: missing {exc.name}. Run inside the project environment.", file=sys.stderr)
         return 1
-    except (OSError, ValueError, SyntaxError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, SyntaxError, subprocess.SubprocessError) as exc:
         print("arx:", exc, file=sys.stderr)
         return 1
 

@@ -1,4 +1,4 @@
-# ArxMod 0.5.1
+# ArxMod 0.5.2
 
 A modular FastAPI application kernel with configurable asynchronous persistence, module discovery and development tooling.
 
@@ -6,19 +6,24 @@ ArxMod starts with an empty business-module directory. It provides HTTP conventi
 
 Optional service authentication, role permissions, shared-store tenancy, local events, durable single-host jobs and interval schedules are disabled by default. See [configuration](docs/EXTENSIONS.md) and [راهنمای فارسی](docs/fa/EXTENSIONS.md).
 
-## Start a new product with 0.5.1
+## Install the CLI from GitHub Releases
 
-Build the standalone launcher from this checkout with Python 3.11+ or use the release archive. Git and Docker Compose v2 are the default tools. [Full instructions](docs/START.md) · [راهنمای فارسی ساخت پروژه](docs/fa/START.md)
+Linux or WSL with Bash, Python 3.11+ and curl. Git and Docker Compose v2 are used by the default starter. No host uv or clone is required. Run as your normal development user.
 
 ```bash
-python3 build_cli.py
-install -Dm755 dist/arx-0.5.1.pyz "$HOME/.local/bin/arx"
+curl -qfsSL --proto '=https' --proto-redir '=https' https://github.com/HbV73/arxmod/releases/latest/download/install.sh | bash
 export PATH="$HOME/.local/bin:$PATH"
-cd ..
+arx version
 arx new arxflow --preset saas
 cd arxflow
 arx up
 ```
+
+[Downloads](https://github.com/HbV73/arxmod/releases) · [Installation and updates](docs/START.md) · [نصب و مدیریت نسخه‌ها](docs/fa/START.md)
+
+### Publish from the framework repository
+
+Run `python3 build_cli.py` to build local files under dist. Push the reviewed commit to main, then tag that commit with the exact version, e.g. `git tag -a v0.5.2 -m "ArxMod 0.5.2"` followed by `git push origin refs/tags/v0.5.2`. Pushing main alone does not publish. The release workflow checks tag consistency, calls CI and the four Docker starter jobs, then builds and uploads the versioned archive, arx.pyz, SHA256SUMS and install.sh. Only the publish job requests contents write access. Restrict release tags to maintainers. Public unattended downloads require a publicly readable release. The archive contains framework source. Forks must adjust the repository URLs before publishing.
 
 ## New in 0.5.0
 

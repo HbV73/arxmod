@@ -1,5 +1,9 @@
 name: Starter projects
-on: [push, pull_request]
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches: ["**"]
 permissions:
   contents: read
 jobs:
@@ -18,7 +22,7 @@ jobs:
       - run: |
           set -eu
           python build_cli.py
-          arx="$PWD/dist/arx-0.5.1.pyz"
+          arx="$PWD/dist/arx.pyz"
           cd "$RUNNER_TEMP"
           "$arx" new smoke --preset saas --db "${{ matrix.db }}" --no-git --no-interaction
           cd smoke

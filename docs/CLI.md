@@ -1,4 +1,6 @@
-# Arx CLI 0.5.1
+# Arx CLI 0.5.2
+
+[update:check · self-update [--version X.Y.Z] · uninstall [--yes]](START.md)
 
 [Standalone installation, new, presets and project commands](START.md)
 

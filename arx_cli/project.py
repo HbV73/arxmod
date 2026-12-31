@@ -13,8 +13,9 @@ from importlib.resources import files
 from pathlib import Path
 
 from .dev import BACKENDS, TOOLS, compose, credentials
+from .distribution import manage
 
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 WEB = "accounts rbac cache files rate_limit".split()
 FULL = WEB + " events jobs scheduler audit notifications".split()
 PRESETS = {
@@ -58,6 +59,12 @@ def register(sub):
     for name in ("feature:enable", "feature:disable"):
         sub.add_parser(name).add_argument("feature", choices=FLAGS)
         names.append(name)
+    sub.add_parser("update:check", help="Check the latest GitHub release")
+    sub.add_parser("self-update", help="Replace the standalone CLI").add_argument("--version")
+    sub.add_parser("uninstall", help="Remove the standalone CLI").add_argument(
+        "--yes", action="store_true"
+    )
+    names.extend(["update:check", "self-update", "uninstall"])
     p = sub.add_parser("new", help="Create an independent project")
     p.add_argument("name")
     p.add_argument("--preset", choices=PRESETS)
@@ -318,6 +325,8 @@ def control(cmd, meta, active):
 
 def execute(a, initialize):
     cmd = a.command
+    if cmd in ("update:check", "self-update", "uninstall"):
+        return manage(a, VERSION)
     if cmd == "version":
         print("ArxMod", VERSION)
     elif cmd == "new":

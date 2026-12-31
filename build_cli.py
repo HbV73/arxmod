@@ -1,5 +1,6 @@
 """Build the standalone launcher from a clean, trusted ArxMod checkout."""
 
+import hashlib
 import json
 import tempfile
 import zipapp
@@ -27,6 +28,31 @@ def build(target):
         zipapp.create_archive(temp, target, interpreter="/usr/bin/env python3", compressed=True)
 
 
+def package(folder):
+    folder.mkdir(exist_ok=True)
+    cli = folder / f"arx-{VERSION}.pyz"
+    build(cli)
+    alias = folder / "arx.pyz"
+    alias.write_bytes(cli.read_bytes())
+    alias.chmod(0o755)
+    installer = folder / "install.sh"
+    installer.write_text(
+        """#!/usr/bin/env bash
+set -euo pipefail
+command -v python3 >/dev/null || { echo 'Python 3.11+ required' >&2; exit 1; }
+python3 -I -S - "$@" <<'ARX_PYTHON'
+"""
+        + Path("arx_cli/distribution.py").read_text()
+        + "\nARX_PYTHON\n"
+    )
+    installer.chmod(0o755)
+    (folder / "SHA256SUMS").write_text(
+        "".join(
+            f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
+            for p in (cli, alias, installer)
+        )
+    )
+
+
 if __name__ == "__main__":
-    Path("dist").mkdir(exist_ok=True)
-    build(Path(f"dist/arx-{VERSION}.pyz"))
+    package(Path("dist"))

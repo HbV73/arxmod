@@ -1,0 +1,65 @@
+name: Publish ArxMod
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency: release-${{ github.ref }}
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python - <<'PY'
+          import os, re, tomllib
+          from pathlib import Path
+          from arx_cli.project import VERSION
+          from arx_cli.distribution import VERSION_PATTERN
+          assert re.fullmatch(VERSION_PATTERN, VERSION)
+          assert os.environ["GITHUB_REF_NAME"] == "v" + VERSION
+          assert tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"] == VERSION
+          PY
+  checks:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+  databases:
+    needs: version
+    uses: ./.github/workflows/starter.yml
+  publish:
+    needs: [checks, databases]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify assets
+        run: |
+          python3 -S build_cli.py
+          cd dist
+          bash -n install.sh
+          sha256sum --check SHA256SUMS
+          test "$(./arx.pyz version)" = "ArxMod ${GITHUB_REF_NAME#v}"
+          launcher="$PWD/arx.pyz"
+          cd "$RUNNER_TEMP"
+          "$launcher" new sample --no-git --no-interaction
+          cd sample
+          "$launcher" make:module contacts
+          "$launcher" module:validate
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --title "ArxMod ${GITHUB_REF_NAME#v}" \
+            "dist/arx-${GITHUB_REF_NAME#v}.pyz" dist/arx.pyz dist/SHA256SUMS dist/install.sh

@@ -1,11 +1,36 @@
-# ArxMod 0.5.1 · Create a project
+# ArxMod 0.5.2 · Create a project
 
 [فارسی](fa/START.md) · [Generators and validation](CLI.md)
+
+## Install or update without cloning
+
+On Linux or WSL use Bash, curl and Python 3.11+. Run this as the account that will use arx. The public release must exist. Download the installer first if you want to inspect it.
+
+```bash
+curl -qfsSL --proto '=https' --proto-redir '=https' https://github.com/HbV73/arxmod/releases/latest/download/install.sh -o arx-install.sh
+less arx-install.sh
+bash arx-install.sh
+export PATH="$HOME/.local/bin:$PATH"
+arx version
+```
+
+Use `bash arx-install.sh --version 0.5.2` to pin a published release. Add `--no-path` to skip the Bash startup entry. For non-Bash shells set PATH yourself. The repository's install.sh forwards to the latest release installer. Downloads require access to GitHub and its asset hosts. Only releases containing the expected checksum manifest are supported.
+
+| Command | Behavior |
+| --- | --- |
+| arx update:check | Compare the launcher with the latest release. No changes. |
+| arx self-update | Install only a newer version. |
+| arx self-update --version 0.5.2 | Explicitly install that exact version, including a reinstall or downgrade. |
+| arx uninstall | Confirm removal of the installed launcher. Use --yes for automation. |
+
+Self-management targets only ~/.local/bin/arx. A virtual environment may shadow that command. Use the full path if needed. PATH entries, Docker volumes and existing projects remain intact. Update the CLI separately from project code. The installer checks the versioned archive against SHA256SUMS and runs its version command before replacing the launcher. Checksums from the same release detect corruption but do not independently authenticate the publisher. Use trusted releases only. For manual installation download arx-0.5.2.pyz and SHA256SUMS from the same release and verify with `grep '  arx-0[.]5[.]2[.]pyz$' SHA256SUMS | sha256sum -c -` before using install.
+
+## Build from source or install a local archive
 
 Use Python 3.11+, Git and Docker with Compose v2 on Linux or WSL. Run as your normal development user with Docker access. From a clean framework checkout, build with `python3 build_cli.py` and install the launcher below. If you already have the standalone archive, substitute its path and skip the build. No host uv or repository checkout is required to use the archive.
 
 ```bash
-install -Dm755 dist/arx-0.5.1.pyz "$HOME/.local/bin/arx"
+install -Dm755 dist/arx-0.5.2.pyz "$HOME/.local/bin/arx"
 export PATH="$HOME/.local/bin:$PATH"
 arx version
 arx new arxflow --preset saas
