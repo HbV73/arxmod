@@ -48,7 +48,7 @@ def fetch(url, limit):
 
 def release(version=None):
     if version is not None and not re.fullmatch(VERSION_PATTERN, version):
-        raise ValueError("Expected a version like 0.6.0")
+        raise ValueError("Expected a version like 0.6.1")
     url = f"{BASE}/download/v{version}" if version else f"{BASE}/latest/download"
     manifest = fetch(url + "/SHA256SUMS", 16384).decode("ascii")
     entries = re.findall(rf"^([a-f0-9]{{64}})  arx-({VERSION_PATTERN})\.pyz$", manifest, re.M)

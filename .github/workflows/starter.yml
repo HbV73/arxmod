@@ -33,9 +33,24 @@ jobs:
           trap '"$arx" down' EXIT
           "$arx" make:module contacts
           "$arx" module:validate
+          verify_worker() {
+            local scope id
+            scope=$(printf '%s' "$PWD" | sha256sum | cut -c1-16)
+            id=$(docker compose -p "arx-$scope" -f compose.dev.yaml --profile jobs ps -aq worker)
+            test -n "$id"
+            for attempt in {1..60}; do
+              if [ "$(docker inspect -f '{{.State.Running}}' "$id")" != true ]; then break; fi
+              if docker logs "$id" 2>&1 | grep -F 'ArxMod worker ready' >/dev/null; then return 0; fi
+              sleep 2
+            done
+            docker logs --tail 60 "$id"
+            return 1
+          }
           "$arx" up
+          verify_worker
           "$arx" status
           "$arx" restart
+          verify_worker
           if [ "${{ matrix.db }}" = postgresql ]; then
             "$arx" doctor
             "$arx" lint

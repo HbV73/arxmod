@@ -1,4 +1,4 @@
-# ArxMod 0.6.0
+# ArxMod 0.6.1
 
 A modular FastAPI application kernel with configurable asynchronous persistence, module discovery and development tooling.
 
@@ -27,7 +27,7 @@ arx up
 
 ### Publish from the framework repository
 
-Run `python3 build_cli.py` to build local files under dist. Push the reviewed commit to main, then tag that commit with the exact version, e.g. `git tag -a v0.6.0 -m "ArxMod 0.6.0"` followed by `git push origin refs/tags/v0.6.0`. Pushing main alone does not publish. The release workflow checks tag consistency, calls CI and the four Docker starter jobs, then builds and uploads the versioned archive, arx.pyz, the core wheel, SHA256SUMS and install.sh. Only the publish job requests contents write access. Restrict release tags to maintainers. Public unattended downloads require a publicly readable release. The archive contains framework source. Forks must adjust the repository URLs before publishing.
+Run `python3 build_cli.py` to build local files under dist. Push the reviewed commit to main, then tag that commit with the exact version, e.g. `git tag -a v0.6.1 -m "ArxMod 0.6.1"` followed by `git push origin refs/tags/v0.6.1`. Pushing main alone does not publish. The release workflow checks tag consistency, calls CI and the four Docker starter jobs, then builds and uploads the versioned archive, arx.pyz, the core wheel, SHA256SUMS and install.sh. Only the publish job requests contents write access. Restrict release tags to maintainers. Public unattended downloads require a publicly readable release. The archive contains framework source. Forks must adjust the repository URLs before publishing.
 
 ## New in 0.5.0
 

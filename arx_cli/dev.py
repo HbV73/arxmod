@@ -78,6 +78,7 @@ def compose(db):
                 ],
                 "interval": "5s",
                 "timeout": "8s",
+                "start_period": "120s",
                 "retries": 12,
             },
         },

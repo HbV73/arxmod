@@ -12,6 +12,7 @@ import structlog
 
 from .access import current_tenant, tenant
 from .events import Handler
+from .sqlite_setup import initialize
 
 
 class Jobs:
@@ -21,11 +22,16 @@ class Jobs:
         self.scheduler = scheduler
         self.handlers: dict[str, Handler] = {}
         self.schedules: dict[str, tuple[str, str, int, str | None]] = {}
-        self._execute("""CREATE TABLE IF NOT EXISTS jobs(
+        initialize(
+            path,
+            """
+        CREATE TABLE IF NOT EXISTS jobs(
             id TEXT PRIMARY KEY, name TEXT, payload TEXT, scope TEXT, due REAL,
-            attempts INTEGER DEFAULT 0, owner TEXT, failed INTEGER DEFAULT 0)""")
-        self._execute("CREATE INDEX IF NOT EXISTS pending ON jobs(failed,due)")
-        self._execute("CREATE TABLE IF NOT EXISTS schedules(id TEXT PRIMARY KEY, due REAL)")
+            attempts INTEGER DEFAULT 0, owner TEXT, failed INTEGER DEFAULT 0);
+        CREATE INDEX IF NOT EXISTS pending ON jobs(failed,due);
+        CREATE TABLE IF NOT EXISTS schedules(id TEXT PRIMARY KEY, due REAL);
+        """,
+        )
 
     def _execute(self, sql, *params):
         with closing(sqlite3.connect(self.path)) as db, db:

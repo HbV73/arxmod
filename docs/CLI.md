@@ -1,4 +1,4 @@
-# Arx CLI 0.6.0
+# Arx CLI 0.6.1
 
 [Core lifecycle and migration ownership](CORE.md) · In generated products kernel paths refer to the installed wheel. Use `arx migrate` for both SQL histories.
 

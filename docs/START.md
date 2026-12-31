@@ -1,4 +1,4 @@
-# ArxMod 0.6.0 · Create a project
+# ArxMod 0.6.1 · Create a project
 
 [Core lifecycle and migration ownership](CORE.md) · In generated products kernel paths refer to the installed wheel. Use `arx migrate` for both SQL histories.
 
@@ -16,23 +16,23 @@ export PATH="$HOME/.local/bin:$PATH"
 arx version
 ```
 
-Use `bash arx-install.sh --version 0.6.0` to pin a published release. Add `--no-path` to skip the Bash startup entry. For non-Bash shells set PATH yourself. The repository's install.sh forwards to the latest release installer. Downloads require access to GitHub and its asset hosts. Only releases containing the expected checksum manifest are supported.
+Use `bash arx-install.sh --version 0.6.1` to pin a published release. Add `--no-path` to skip the Bash startup entry. For non-Bash shells set PATH yourself. The repository's install.sh forwards to the latest release installer. Downloads require access to GitHub and its asset hosts. Only releases containing the expected checksum manifest are supported.
 
 | Command | Behavior |
 | --- | --- |
 | arx update:check | Compare the launcher with the latest release. No changes. |
 | arx self-update | Install only a newer version. |
-| arx self-update --version 0.6.0 | Explicitly install that exact version, including a reinstall or downgrade. |
+| arx self-update --version 0.6.1 | Explicitly install that exact version, including a reinstall or downgrade. |
 | arx uninstall | Confirm removal of the installed launcher. Use --yes for automation. |
 
-Self-management targets only ~/.local/bin/arx. A virtual environment may shadow that command. Use the full path if needed. PATH entries, Docker volumes and existing projects remain intact. Update the CLI separately from project code. The installer checks the versioned archive against SHA256SUMS and runs its version command before replacing the launcher. Checksums from the same release detect corruption but do not independently authenticate the publisher. Use trusted releases only. For manual installation download arx-0.6.0.pyz and SHA256SUMS from the same release and verify with `grep '  arx-0[.]6[.]0[.]pyz$' SHA256SUMS | sha256sum -c -` before using install.
+Self-management targets only ~/.local/bin/arx. A virtual environment may shadow that command. Use the full path if needed. PATH entries, Docker volumes and existing projects remain intact. Update the CLI separately from project code. The installer checks the versioned archive against SHA256SUMS and runs its version command before replacing the launcher. Checksums from the same release detect corruption but do not independently authenticate the publisher. Use trusted releases only. For manual installation download arx-0.6.1.pyz and SHA256SUMS from the same release and verify with `grep '  arx-0[.]6[.]1[.]pyz$' SHA256SUMS | sha256sum -c -` before using install.
 
 ## Build from source or install a local archive
 
 Use Python 3.11+, Git and Docker with Compose v2 on Linux or WSL. Run as your normal development user with Docker access. From a clean framework checkout, build with `python3 build_cli.py` and install the launcher below. If you already have the standalone archive, substitute its path and skip the build. No host uv or repository checkout is required to use the archive.
 
 ```bash
-install -Dm755 dist/arx-0.6.0.pyz "$HOME/.local/bin/arx"
+install -Dm755 dist/arx-0.6.1.pyz "$HOME/.local/bin/arx"
 export PATH="$HOME/.local/bin:$PATH"
 arx version
 arx new arxflow --preset saas
@@ -77,3 +77,7 @@ With `--no-docker`, install uv, provision your own DB, update DATABASE_URL in .e
 .arx.json records creation options. Feature changes are local. Keep .env and .env.db private and back them up together. Restore both for an existing database, as new credentials cannot unlock an existing volume. If only one is present setup stops. Compose scopes volumes by absolute project path. Moving the directory changes that scope. Only the API is published on loopback. Development credentials and the local MongoDB root account are for disposable development only. Services and jobs use separate single-host SQLite files. See [deployment](DEPLOYMENT.md) before deploying. Generated projects pin an independent core wheel. Replacing the launcher does not upgrade existing projects.
 
 The standalone launcher runs doctor, make:migration and make:module --storage sql in the tools container or local uv environment. Place SQL schema input files under the project and use relative paths.
+
+## Concurrent startup in 0.6.1
+
+The worker prints `ArxMod worker ready` after opening the shared local stores. Schema initialization acquires a write reservation before any DDL and waits up to 60 seconds for a busy database. A persistent lock still fails visibly. New development projects give the API a 120-second startup grace period. Core upgrades leave existing Compose files unchanged. Keep both SQLite files on a local volume. Do not remove database files or volumes to clear locks.

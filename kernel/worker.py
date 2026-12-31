@@ -13,6 +13,7 @@ async def run():
     async with app.router.lifespan_context(app):
         if not hasattr(app.state, "jobs"):
             raise RuntimeError("Enable jobs first")
+        print("ArxMod worker ready", flush=True)
         while not stop.is_set():
             if not await app.state.jobs.run_one():
                 await asyncio.sleep(0.5)

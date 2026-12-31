@@ -16,7 +16,7 @@ from . import core, starter
 from .dev import BACKENDS, TOOLS, compose, credentials
 from .distribution import manage
 
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 WEB = "accounts rbac cache files rate_limit".split()
 FULL = WEB + " events jobs scheduler audit notifications".split()
 PRESETS = {

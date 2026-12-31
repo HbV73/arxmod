@@ -1,13 +1,13 @@
 """Small single-host services. Each call owns its connection and transaction."""
 
 import asyncio
-import os
 import sqlite3
 import time
 from contextlib import closing
 from uuid import uuid4
 
 from kernel.extensions.access import current_tenant
+from kernel.extensions.sqlite_setup import initialize
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts(
@@ -37,9 +37,7 @@ class Local:
     def __init__(self, path: str, scoped: bool):
         self.path = path
         self.scoped = scoped
-        os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
-        with closing(sqlite3.connect(path)) as db:
-            db.executescript(SCHEMA)
+        initialize(path, SCHEMA)
 
     def org(self) -> str:
         return current_tenant() if self.scoped else ""
