@@ -6,6 +6,7 @@ import tempfile
 import zipapp
 from pathlib import Path
 
+from arx_cli import core, starter
 from arx_cli.main import initialize
 from arx_cli.project import VERSION
 
@@ -21,7 +22,8 @@ def build(target):
                 path = Path(temp) / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(body)
-        (Path(temp) / "arx_cli/starter.json").write_text(json.dumps(plan))
+        (Path(temp) / "arx_cli" / core.filename(VERSION)).write_bytes(core.wheel(plan, VERSION))
+        (Path(temp) / "arx_cli/starter.json").write_text(json.dumps(starter.templates(plan)))
         (Path(temp) / "__main__.py").write_text(
             "from arx_cli.main import main\nraise SystemExit(main())\n"
         )
@@ -32,6 +34,11 @@ def package(folder):
     folder.mkdir(exist_ok=True)
     cli = folder / f"arx-{VERSION}.pyz"
     build(cli)
+    import zipfile
+
+    runtime = folder / core.filename(VERSION)
+    with zipfile.ZipFile(cli) as z:
+        runtime.write_bytes(z.read("arx_cli/" + runtime.name))
     alias = folder / "arx.pyz"
     alias.write_bytes(cli.read_bytes())
     alias.chmod(0o755)
@@ -49,7 +56,7 @@ python3 -I -S - "$@" <<'ARX_PYTHON'
     (folder / "SHA256SUMS").write_text(
         "".join(
             f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
-            for p in (cli, alias, installer)
+            for p in (cli, alias, installer, runtime)
         )
     )
 

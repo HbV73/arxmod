@@ -1,5 +1,7 @@
 # Architecture and dependency rules
 
+[Core lifecycle and migration ownership](CORE.md) · In generated products kernel paths refer to the installed wheel. Use `arx migrate` for both SQL histories.
+
 This guide describes default behavior. See [optional features](EXTENSIONS.md) for changes to authentication, storage access and background processing.
 
 [فارسی](fa/ARCHITECTURE.md) · [Home](../README.md)

@@ -113,6 +113,7 @@ def initialize(target):
                 "EXTENSIONS",
                 "SERVICES",
                 "START",
+                "CORE",
             )
         )
     for d in ("kernel", "api_server", "arx_cli"):
@@ -161,7 +162,7 @@ def main() -> int:
         if a.command in controls or project.needs_runtime(a):
             return project.execute(a, initialize)
         if (
-            not Path("kernel/modules/registry.py").is_file()
+            (not Path("kernel/modules/registry.py").is_file() and not Path("arx.toml").is_file())
             or MOD.is_symlink()
             or not (MOD / "__init__.py").is_file()
         ):

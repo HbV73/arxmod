@@ -110,6 +110,7 @@ def compose(db):
 TOOLS = """FROM python:3.12-slim
 WORKDIR /tools
 RUN python -m pip install --timeout 120 --retries 5 uv==0.13.15
+COPY vendor vendor
 COPY pyproject.toml uv.lock README.md ./
 RUN UV_HTTP_TIMEOUT=120 uv sync --frozen --extra dev --extra telemetry --no-install-project
 ENV PATH="/tools/.venv/bin:$PATH"

@@ -48,7 +48,7 @@ def fetch(url, limit):
 
 def release(version=None):
     if version is not None and not re.fullmatch(VERSION_PATTERN, version):
-        raise ValueError("Expected a version like 0.5.3")
+        raise ValueError("Expected a version like 0.6.0")
     url = f"{BASE}/download/v{version}" if version else f"{BASE}/latest/download"
     manifest = fetch(url + "/SHA256SUMS", 16384).decode("ascii")
     entries = re.findall(rf"^([a-f0-9]{{64}})  arx-({VERSION_PATTERN})\.pyz$", manifest, re.M)
@@ -102,7 +102,7 @@ def install(found, digest):
         candidate = Path(temp) / "arx"
         candidate.write_bytes(data)
         output = subprocess.check_output(
-            [sys.executable, "-I", "-S", str(candidate), "version"], text=True, timeout=30
+            [sys.executable, "-I", "-S", str(candidate), "version"], text=True, timeout=30, cwd=temp
         )
         if output.strip() != f"ArxMod {found}":
             raise ValueError("Launcher version differs from release")

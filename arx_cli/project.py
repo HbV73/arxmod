@@ -12,10 +12,11 @@ from argparse import BooleanOptionalAction
 from importlib.resources import files
 from pathlib import Path
 
+from . import core, starter
 from .dev import BACKENDS, TOOLS, compose, credentials
 from .distribution import manage
 
-VERSION = "0.5.3"
+VERSION = "0.6.0"
 WEB = "accounts rbac cache files rate_limit".split()
 FULL = WEB + " events jobs scheduler audit notifications".split()
 PRESETS = {
@@ -73,7 +74,7 @@ def register(sub):
         p.add_argument("--" + flag, action=BooleanOptionalAction, default=True)
     for flag in ("no-interaction", "install", "start", "dry-run"):
         p.add_argument("--" + flag, action="store_true")
-    return [*names, "new"]
+    return [*names, "new", *core.register(sub)]
 
 
 def settings(meta):
@@ -147,13 +148,14 @@ def scaffold(a, initialize):
         raise ValueError("Use the standalone arx launcher or the framework root")
     if f'name = "{name}"' in plan["uv.lock"]:
         raise ValueError("Project name conflicts with a locked dependency")
-    for key in ("pyproject.toml", "uv.lock"):
-        plan[key] = plan[key].replace(old, f'name = "{name}"\nversion = "0.1.0"', 1)
-    plan["kernel/config.py"] = (
-        plan["kernel/config.py"]
-        .replace('app_name: str = "ArxMod"', f'app_name: str = "{name}"')
-        .replace(f'app_version: str = "{VERSION}"', 'app_version: str = "0.1.0"')
-    )
+    if name == "arxmod-core":
+        raise ValueError("Reserved project name")
+    if resource.is_file():
+        data = (files("arx_cli") / core.filename(VERSION)).read_bytes()
+    else:
+        data = core.wheel(plan, VERSION)
+        plan = starter.templates(plan)
+    starter.configure(plan, name, VERSION, data)
     plan[str(META)] = json.dumps(meta, indent=2) + "\n"
     plan["README.md"] = (
         f"# {name}\n\nArxMod {VERSION} · {meta['preset']} · {meta['db']}\n\nRun `arx setup` on a fresh checkout. See [Start](docs/START.md) · [فارسی](docs/fa/START.md).\n"
@@ -176,6 +178,8 @@ def scaffold(a, initialize):
                 target = Path(filename)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(body)
+            Path("vendor").mkdir()
+            (Path("vendor") / core.filename(VERSION)).write_bytes(data)
             setup(meta)
         except Exception:
             os.chdir(original)
@@ -251,7 +255,12 @@ def change(cmd, flag, raw, active):
 
 def needs_runtime(a):
     delegated = a.command in ("doctor", "make:migration") or getattr(a, "storage", None) == "sql"
-    return delegated and META.is_file() and (files("arx_cli") / "starter.json").is_file()
+    return (
+        not os.getenv("ARX_IN_RUNTIME")
+        and delegated
+        and META.is_file()
+        and (files("arx_cli") / "starter.json").is_file()
+    )
 
 
 def mysql_public_key(raw: str) -> str:
@@ -337,8 +346,25 @@ def execute(a, initialize):
     cmd = a.command
     if cmd in ("update:check", "self-update", "uninstall"):
         return manage(a, VERSION)
+    if cmd.startswith("core:"):
+        core.manage(a)
+        return 0
     if cmd == "version":
-        print("ArxMod", VERSION)
+        if core.CONFIG.is_file():
+            import tomllib
+
+            cfg = tomllib.loads(core.PY.read_text())["project"]
+            print(
+                "CLI",
+                VERSION,
+                "Core",
+                core.read_state()["core"],
+                "Project",
+                cfg["name"],
+                cfg["version"],
+            )
+        else:
+            print("ArxMod", VERSION)
     elif cmd == "new":
         scaffold(a, initialize)
     else:
@@ -353,8 +379,19 @@ def execute(a, initialize):
             or not re.fullmatch("[a-z][a-z0-9-]*", str(meta.get("name", "")))
         ):
             raise ValueError("Invalid .arx.json")
+        if core.CONFIG.is_file() and cmd in (
+            "up",
+            "restart",
+            "setup",
+            "worker",
+            "serve",
+            "migrate",
+            "test",
+        ):
+            core.read_state()
         if needs_runtime(a):
-            run = ["python", "-m", "arx_cli.main", *sys.argv[1:]]
+            launcher = str(Path(sys.argv[0]).resolve())
+            run = ["python", "/tmp/launcher.pyz" if meta["docker"] else launcher, *sys.argv[1:]]
             prefix = (
                 [
                     *docker_command(),
@@ -364,12 +401,18 @@ def execute(a, initialize):
                     "--no-deps",
                     "--user",
                     f"{os.getuid()}:{os.getgid()}",
+                    "-v",
+                    launcher + ":/tmp/launcher.pyz:ro",
+                    "-e",
+                    "ARX_IN_RUNTIME=1",
+                    "-e",
+                    "PYTHONPATH=/src",
                     "tools",
                 ]
                 if meta["docker"]
                 else ["uv", "run", "--locked"]
             )
-            subprocess.run([*prefix, *run], check=True)
+            subprocess.run([*prefix, *run], check=True, env={**os.environ, "ARX_IN_RUNTIME": "1"})
             return 0
         if cmd == "setup":
             setup(meta)

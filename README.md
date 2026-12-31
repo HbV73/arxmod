@@ -1,10 +1,14 @@
-# ArxMod 0.5.3
+# ArxMod 0.6.0
 
 A modular FastAPI application kernel with configurable asynchronous persistence, module discovery and development tooling.
 
 ArxMod starts with an empty business-module directory. It provides HTTP conventions, lifecycle management, persistence adapters, security extension points and a CLI for building modules. PostgreSQL is the default storage engine. MySQL, MongoDB and Redis are supported through configuration and adapters.
 
 Optional service authentication, role permissions, shared-store tenancy, local events, durable single-host jobs and interval schedules are disabled by default. See [configuration](docs/EXTENSIONS.md) and [راهنمای فارسی](docs/fa/EXTENSIONS.md).
+
+## Independent core in 0.6.0
+
+New products pin arxmod-core in pyproject.toml, arx.toml and uv.lock. Commit vendor/*.whl with the project. The CLI bundles a starter template and the initial wheel. The generated application has no editable kernel or CLI directory. Use `arx core:version` to see the pin, `arx core:check` to compare releases, and review the [upgrade and rollback guide](docs/CORE.md) or [راهنمای فارسی هسته](docs/fa/CORE.md) before upgrading. Existing 0.5.x applications need a separate migration plan.
 
 ## Install the CLI from GitHub Releases
 
@@ -23,7 +27,7 @@ arx up
 
 ### Publish from the framework repository
 
-Run `python3 build_cli.py` to build local files under dist. Push the reviewed commit to main, then tag that commit with the exact version, e.g. `git tag -a v0.5.3 -m "ArxMod 0.5.3"` followed by `git push origin refs/tags/v0.5.3`. Pushing main alone does not publish. The release workflow checks tag consistency, calls CI and the four Docker starter jobs, then builds and uploads the versioned archive, arx.pyz, SHA256SUMS and install.sh. Only the publish job requests contents write access. Restrict release tags to maintainers. Public unattended downloads require a publicly readable release. The archive contains framework source. Forks must adjust the repository URLs before publishing.
+Run `python3 build_cli.py` to build local files under dist. Push the reviewed commit to main, then tag that commit with the exact version, e.g. `git tag -a v0.6.0 -m "ArxMod 0.6.0"` followed by `git push origin refs/tags/v0.6.0`. Pushing main alone does not publish. The release workflow checks tag consistency, calls CI and the four Docker starter jobs, then builds and uploads the versioned archive, arx.pyz, the core wheel, SHA256SUMS and install.sh. Only the publish job requests contents write access. Restrict release tags to maintainers. Public unattended downloads require a publicly readable release. The archive contains framework source. Forks must adjust the repository URLs before publishing.
 
 ## New in 0.5.0
 

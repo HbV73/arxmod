@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
       - run: |
           set -eu
           python build_cli.py
@@ -26,6 +27,9 @@ jobs:
           cd "$RUNNER_TEMP"
           "$arx" new smoke --preset saas --db "${{ matrix.db }}" --no-git --no-interaction
           cd smoke
+          test ! -e kernel && test ! -e arx_cli
+          uv lock --check --offline
+          "$arx" core:version
           trap '"$arx" down' EXIT
           "$arx" make:module contacts
           "$arx" module:validate
@@ -33,5 +37,7 @@ jobs:
           "$arx" status
           "$arx" restart
           if [ "${{ matrix.db }}" = postgresql ]; then
+            "$arx" doctor
+            "$arx" lint
             "$arx" test
           fi

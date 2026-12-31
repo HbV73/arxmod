@@ -102,9 +102,9 @@ def test_refuse_foreign_files(offline, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "data", [b"bad", b"f" * 64 + b"  arx-0.0.0.pyz\n", (b"0" * 64 + b"  arx-0.5.3.pyz\n") * 2]
+    "data", [b"bad", b"f" * 64 + b"  arx-0.0.0.pyz\n", (b"0" * 64 + b"  arx-0.6.0.pyz\n") * 2]
 )
 def test_bad_manifest(monkeypatch, data):
     monkeypatch.setattr(dist, "fetch", lambda *a: data)
     with pytest.raises(ValueError):
-        dist.release("0.5.3")
+        dist.release("0.6.0")

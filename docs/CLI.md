@@ -1,4 +1,8 @@
-# Arx CLI 0.5.3
+# Arx CLI 0.6.0
+
+[Core lifecycle and migration ownership](CORE.md) · In generated products kernel paths refer to the installed wheel. Use `arx migrate` for both SQL histories.
+
+`arx core:version` · `arx core:check [--version X.Y.Z]` · `arx core:upgrade --version X.Y.Z [--dry-run]` · `arx core:rollback [--dry-run]`
 
 [update:check · self-update [--version X.Y.Z] · uninstall [--yes]](START.md)
 
@@ -14,7 +18,7 @@ source .venv/bin/activate
 arx --help
 ```
 
-Equivalent invocation without activation: `uv run --locked arx --help`. The console script is declared in `pyproject.toml` as `arx_cli.main:main`. The source commands below run from an ArxMod source root containing `kernel/modules/registry.py` and `modules/__init__.py`. The CLI uses argparse and packaged text templates. Every subcommand accepts `-h` / `--help`.
+Equivalent invocation without activation: `uv run --locked arx --help`. The console script is declared in `pyproject.toml` as `arx_cli.main:main`. Run generators from the framework root or the product root with arx.toml. The CLI uses argparse and packaged text templates. Every subcommand accepts `-h` / `--help`.
 
 ## Complete command reference
 

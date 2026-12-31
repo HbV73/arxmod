@@ -91,7 +91,7 @@ def schema(path):
         lines.append(f"    {field}: {t}")
         example[field] = TYPES[t]
     return (
-        "from pydantic import BaseModel, ConfigDict\n\nclass Record(BaseModel):\n    model_config=ConfigDict(extra='forbid',allow_inf_nan=False)\n"
+        "from pydantic import BaseModel, ConfigDict\n\n\nclass Record(BaseModel):\n    model_config=ConfigDict(extra='forbid',allow_inf_nan=False)\n"
         + "\n".join(lines)
         + "\n",
         example,
@@ -121,7 +121,7 @@ def module(args):
         "http/schemas.py": "from ..application.dto import Record as Record\n",
     }
     options = ""
-    manifest = f"from kernel.modules.registry import Module\nfrom .http.routes import router\n\nkind={args.type!r}\nstorage={mode!r}\n"
+    manifest = f"from kernel.modules.registry import Module\n\nfrom .http.routes import router\n\nkind={args.type!r}\nstorage={mode!r}\n"
     if mode in NATIVE:
         package, cls = NATIVE[mode]
         manifest = (
@@ -172,9 +172,11 @@ async def dispatch(client:Gateway,message:str)->str:
         files["http/controllers.py"] = render("controllers")
         field = "store" if mode == "store" else "backend"
         files["http/deps.py"] = f"""from fastapi import Request
-from ..infrastructure.repository import Adapter
+
 from ..application.service import Service
+from ..infrastructure.repository import Adapter
 from .controllers import Controller
+
 
 def controller(request:Request)->Controller:
     return Controller(Service(Adapter(request.app.state.{field})))
@@ -203,7 +205,9 @@ async def health()->ApiResponse[str]:
         )
         api = """from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
 from ..http.routes import router
+
 
 def test_api():
     app=FastAPI()

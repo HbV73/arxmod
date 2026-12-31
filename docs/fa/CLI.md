@@ -1,4 +1,8 @@
-# راهنمای کامل Arx CLI 0.5.3
+# راهنمای کامل Arx CLI 0.6.0
+
+[مدیریت هسته و تغییرات دیتابیس](CORE.md) · مسیرهای kernel در پروژه‌های جدید داخل بستهٔ نصب‌شده‌اند. برای اجرای هر دو تاریخچهٔ SQL از `arx migrate` استفاده کن.
+
+`arx core:version` · `arx core:check [--version X.Y.Z]` · `arx core:upgrade --version X.Y.Z [--dry-run]` · `arx core:rollback [--dry-run]`
 
 [update:check · self-update [--version X.Y.Z] · uninstall [--yes]](START.md)
 
@@ -14,7 +18,7 @@ source .venv/bin/activate
 arx --help
 ```
 
-بدون فعال‌سازی محیط مجازی نیز می‌توانید از `uv run --locked arx --help` استفاده کنید. اجرای دستورهای جدول زیر باید از ریشه سورس حاوی kernel/modules/registry.py و modules/__init__.py باشد. تمام زیر‌دستورها گزینه -h یا --help دارند. نقطه ورود در pyproject.toml به arx_cli.main:main متصل است.
+بدون فعال‌سازی محیط مجازی نیز می‌توانید از `uv run --locked arx --help` استفاده کنید. فرمان‌های ساخت ماژول را در ریشهٔ محصول دارای arx.toml یا ریشهٔ سورس فریم‌ورک اجرا کن. تمام زیر‌دستورها گزینه -h یا --help دارند. نقطه ورود در pyproject.toml به arx_cli.main:main متصل است.
 
 ## مرجع تمام دستورها
 
