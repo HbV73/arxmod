@@ -1,4 +1,6 @@
-# Arx CLI 0.5.0
+# Arx CLI 0.5.1
+
+[Standalone installation, new, presets and project commands](START.md)
 
 [فارسی](fa/CLI.md) · [Home](../README.md)
 
@@ -10,7 +12,7 @@ source .venv/bin/activate
 arx --help
 ```
 
-Equivalent invocation without activation: `uv run --locked arx --help`. The console script is declared in `pyproject.toml` as `arx_cli.main:main`. All commands run from an ArxMod source root containing `kernel/modules/registry.py` and `modules/__init__.py`. The CLI uses argparse and packaged text templates. Every subcommand accepts `-h` / `--help`.
+Equivalent invocation without activation: `uv run --locked arx --help`. The console script is declared in `pyproject.toml` as `arx_cli.main:main`. The source commands below run from an ArxMod source root containing `kernel/modules/registry.py` and `modules/__init__.py`. The CLI uses argparse and packaged text templates. Every subcommand accepts `-h` / `--help`.
 
 ## Complete command reference
 

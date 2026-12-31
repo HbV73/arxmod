@@ -1,0 +1,52 @@
+# ArxMod 0.5.1 · Create a project
+
+[فارسی](fa/START.md) · [Generators and validation](CLI.md)
+
+Use Python 3.11+, Git and Docker with Compose v2 on Linux or WSL. Run as your normal development user with Docker access. From a clean framework checkout, build with `python3 build_cli.py` and install the launcher below. If you already have the standalone archive, substitute its path and skip the build. No host uv or repository checkout is required to use the archive.
+
+```bash
+install -Dm755 dist/arx-0.5.1.pyz "$HOME/.local/bin/arx"
+export PATH="$HOME/.local/bin:$PATH"
+arx version
+arx new arxflow --preset saas
+cd arxflow
+arx up
+```
+
+The first build needs registry and package downloads. Open the printed local /docs address. The port is dynamic. Run `arx status` to find it again. Create a first module with `arx make:module contacts`, check it with `arx module:validate`, then run `arx restart`. Use store or none storage with tenancy. See [Services](SERVICES.md) for trusted account creation with an organization. There is no default administrator, public registration or preconfigured role grant.
+
+## Creation options
+
+Use a new lowercase directory name with letters, digits and internal hyphens, starting with a letter, up to 48 characters. Run the standalone launcher from the parent directory. The source CLI can generate a project from the framework root. An interactive terminal prompts for missing choices when no preset is given.
+
+- `--preset minimal` enables no services. This is the unattended default.
+- `website` enables accounts, RBAC, cache, files and rate limits.
+- `ecommerce` and `lms` add events, jobs, scheduling, audit and in-app notifications. Both are infrastructure presets without product modules.
+- `saas` adds tenant isolation to those services.
+- `--db postgresql` is the default. Alternatives are `mysql`, `mongodb` and `redis`. Selection configures a new database. It does not convert data.
+- `--docker` and `--git` default on. Use `--no-git` to skip initializing main. No remote, commit or push is created.
+- `--dry-run` prints the plan. `--no-interaction` suppresses prompts. `--install` builds API and tooling images or syncs local dependencies. `--start` starts the app. A failed external command leaves the newly created project available for retry.
+
+## Run inside the generated project
+
+| Command | Behavior |
+| --- | --- |
+| arx setup | Create missing local configuration on a fresh checkout. Preserve existing settings. In local mode also sync dependencies. |
+| arx up | Wait for the DB, read the MySQL public key when needed, run migrations, start the API and optional worker and wait for readiness. |
+| arx down / arx restart | Stop without removing volumes, or stop and bring up again. |
+| arx status / arx logs | List containers or show the last 100 log lines per service. |
+| arx serve | Start and follow API logs in Docker. Ctrl+C stops following. Locally run Uvicorn with reload. |
+| arx migrate / arx worker | Apply SQL migrations (no SQL step for MongoDB or Redis) or run a jobs worker. |
+| arx test / arx lint / arx format | Run pytest, Ruff checks or in-place Ruff formatting. The tools image mounts your project writable. |
+| arx doctor | Validate the project and OpenAPI. The archive uses the project runtime. |
+| arx config:show / arx feature:list | Show creation choices and local flags, or list flags. Connection strings and tokens are omitted. |
+| arx feature:enable jobs / arx feature:disable jobs | Edit the single FEATURES JSON line in .env. Restart to apply. Enable jobs before scheduler and accounts or configured auth before RBAC. Tenancy changes require a data migration and are blocked. |
+| arx version | Print launcher version. The generated product starts at 0.1.0. |
+
+With `--no-docker`, install uv, provision your own DB, update DATABASE_URL in .env, then run `arx setup`, `arx migrate`, `arx serve` and optionally `arx worker` in another terminal. Docker lifecycle commands are unavailable. Use the standalone executable outside activated virtual environments to avoid a different arx taking precedence.
+
+## Development boundaries
+
+.arx.json records creation options. Feature changes are local. Keep .env and .env.db private and back them up together. Restore both for an existing database, as new credentials cannot unlock an existing volume. If only one is present setup stops. Compose scopes volumes by absolute project path. Moving the directory changes that scope. Only the API is published on loopback. Development credentials and the local MongoDB root account are for disposable development only. Services and jobs use separate single-host SQLite files. See [deployment](DEPLOYMENT.md) before deploying. Generated projects own their copy of the framework. Replacing the launcher does not upgrade existing projects.
+
+The standalone launcher runs doctor, make:migration and make:module --storage sql in the tools container or local uv environment. Place SQL schema input files under the project and use relative paths.

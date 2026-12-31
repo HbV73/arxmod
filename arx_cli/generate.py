@@ -5,11 +5,12 @@ import keyword
 import re
 import shutil
 import subprocess
+from importlib.resources import files
 from pathlib import Path
 from string import Template
 from uuid import uuid4
 
-TEMPLATES = Path(__file__).parent / "templates"
+TEMPLATES = files("arx_cli") / "templates"
 MOD = Path("modules")
 NATIVE = {
     "sql": ("sql", "SQL"),
@@ -72,7 +73,9 @@ def schema(path):
     fields = json.loads(Path(path).read_text()) if path else {"value": "str"}
     if not isinstance(fields, dict) or not fields:
         raise ValueError("Expected a non-empty JSON object")
-    from pydantic import BaseModel
+    reserved = set(
+        "construct copy dict from_orm json parse_file parse_obj parse_raw schema schema_json update_forward_refs validate".split()
+    )
 
     lines = []
     example = {}
@@ -81,7 +84,7 @@ def schema(path):
         if (
             not isinstance(t, str)
             or t not in TYPES
-            or hasattr(BaseModel, field)
+            or field in reserved
             or field.startswith("model_")
         ):
             raise ValueError(f"Unsupported field {field} or type")

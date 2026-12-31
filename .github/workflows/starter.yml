@@ -1,0 +1,33 @@
+name: Starter projects
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [postgresql, mysql, mongodb, redis]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          set -eu
+          python build_cli.py
+          arx="$PWD/dist/arx-0.5.1.pyz"
+          cd "$RUNNER_TEMP"
+          "$arx" new smoke --preset saas --db "${{ matrix.db }}" --no-git --no-interaction
+          cd smoke
+          trap '"$arx" down' EXIT
+          "$arx" make:module contacts
+          "$arx" module:validate
+          "$arx" up
+          "$arx" status
+          "$arx" restart
+          if [ "${{ matrix.db }}" = postgresql ]; then
+            "$arx" test
+          fi

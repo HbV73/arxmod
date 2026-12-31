@@ -1,4 +1,6 @@
-# راهنمای کامل Arx CLI 0.5.0
+# راهنمای کامل Arx CLI 0.5.1
+
+[نصب مستقل، ساخت پروژه و دستورهای مدیریت](START.md)
 
 [English](../CLI.md) · [صفحه اصلی](../../README.md)
 
@@ -10,7 +12,7 @@ source .venv/bin/activate
 arx --help
 ```
 
-بدون فعال‌سازی محیط مجازی نیز می‌توانید از `uv run --locked arx --help` استفاده کنید. اجرای CLI باید از ریشه سورس حاوی kernel/modules/registry.py و modules/__init__.py باشد. تمام زیر‌دستورها گزینه -h یا --help دارند. نقطه ورود در pyproject.toml به arx_cli.main:main متصل است.
+بدون فعال‌سازی محیط مجازی نیز می‌توانید از `uv run --locked arx --help` استفاده کنید. اجرای دستورهای جدول زیر باید از ریشه سورس حاوی kernel/modules/registry.py و modules/__init__.py باشد. تمام زیر‌دستورها گزینه -h یا --help دارند. نقطه ورود در pyproject.toml به arx_cli.main:main متصل است.
 
 ## مرجع تمام دستورها
 

@@ -7,3 +7,4 @@
 tests
 integration
 .arx-services.sqlite3*
+arx-jobs.sqlite3*

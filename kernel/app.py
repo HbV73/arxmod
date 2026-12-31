@@ -79,7 +79,7 @@ def create_app(
                 raise RuntimeError("Conflicting authentication providers")
             yield
 
-    app = FastAPI(title="ArxMod", version="0.5.0", lifespan=lifespan)
+    app = FastAPI(title=s.app_name, version=s.app_version, lifespan=lifespan)
     register_exception_handlers(app)
     if "accounts" in s.features:
         app.include_router(routes(s))

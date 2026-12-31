@@ -1,4 +1,4 @@
-# ArxMod 0.5.0
+# ArxMod 0.5.1
 
 A modular FastAPI application kernel with configurable asynchronous persistence, module discovery and development tooling.
 
@@ -6,11 +6,25 @@ ArxMod starts with an empty business-module directory. It provides HTTP conventi
 
 Optional service authentication, role permissions, shared-store tenancy, local events, durable single-host jobs and interval schedules are disabled by default. See [configuration](docs/EXTENSIONS.md) and [راهنمای فارسی](docs/fa/EXTENSIONS.md).
 
+## Start a new product with 0.5.1
+
+Build the standalone launcher from this checkout with Python 3.11+ or use the release archive. Git and Docker Compose v2 are the default tools. [Full instructions](docs/START.md) · [راهنمای فارسی ساخت پروژه](docs/fa/START.md)
+
+```bash
+python3 build_cli.py
+install -Dm755 dist/arx-0.5.1.pyz "$HOME/.local/bin/arx"
+export PATH="$HOME/.local/bin:$PATH"
+cd ..
+arx new arxflow --preset saas
+cd arxflow
+arx up
+```
+
 ## New in 0.5.0
 
 User accounts, rotating sessions, cache, small file storage, HTTP audit, in-app notifications and request limits are opt-in. Read the [services guide](docs/SERVICES.md) or [راهنمای خدمات عمومی](docs/fa/SERVICES.md). These features use a separate local SQLite file shared on one host. The main storage driver remains configurable.
 
-## Quick start
+## Run the framework from source
 
 Requirements: Python 3.11+ (CI uses 3.12), uv, and an accessible database. Run these commands from the source root. The database must be new or explicitly compatible with this project's migration history. Version 0.1 databases need a separate migration plan.
 

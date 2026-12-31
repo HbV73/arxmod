@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import project
 from .generate import MOD, NATIVE, identifier, migration, module, write
 from .validate import inspect_project, manifest
 
@@ -111,6 +112,7 @@ def initialize(target):
                 "TESTING",
                 "EXTENSIONS",
                 "SERVICES",
+                "START",
             )
         )
     for d in ("kernel", "api_server", "arx_cli"):
@@ -126,9 +128,7 @@ def initialize(target):
 
 
 def main() -> int:
-    cli = argparse.ArgumentParser(
-        prog="arx", description="ArxMod development tools (run at source root)"
-    )
+    cli = argparse.ArgumentParser(prog="arx", description="ArxMod development tools")
     sub = cli.add_subparsers(dest="command", required=True)
     for cmd in ["init", "make:module", *["make:" + x for x in KINDS]]:
         parser = sub.add_parser(cmd)
@@ -155,8 +155,11 @@ def main() -> int:
             parser.add_argument("name", nargs="?")
         if cmd == "module:graph":
             parser.add_argument("--format", choices=["mermaid", "json"], default="mermaid")
+    controls = project.register(sub)
     a = cli.parse_args()
     try:
+        if a.command in controls or project.needs_runtime(a):
+            return project.execute(a, initialize)
         if (
             not Path("kernel/modules/registry.py").is_file()
             or MOD.is_symlink()
@@ -210,6 +213,9 @@ def main() -> int:
         else:
             print("OK:", getattr(a, "name", None) or f"{len(graph)} modules")
         return 0
+    except ModuleNotFoundError as exc:
+        print(f"arx: missing {exc.name}. Run inside the project environment.", file=sys.stderr)
+        return 1
     except (OSError, ValueError, SyntaxError, subprocess.CalledProcessError) as exc:
         print("arx:", exc, file=sys.stderr)
         return 1
