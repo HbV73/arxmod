@@ -15,7 +15,7 @@ from pathlib import Path
 from .dev import BACKENDS, TOOLS, compose, credentials
 from .distribution import manage
 
-VERSION = "0.5.2"
+VERSION = "0.5.3"
 WEB = "accounts rbac cache files rate_limit".split()
 FULL = WEB + " events jobs scheduler audit notifications".split()
 PRESETS = {
@@ -254,6 +254,18 @@ def needs_runtime(a):
     return delegated and META.is_file() and (files("arx_cli") / "starter.json").is_file()
 
 
+def mysql_public_key(raw: str) -> str:
+    """Remove terminal padding only. The SQL adapter verifies the RSA key."""
+    key = raw.rstrip("\x00\r\n \t")
+    if (
+        "\x00" in key
+        or not key.startswith("-----BEGIN PUBLIC KEY-----\n")
+        or not key.endswith("\n-----END PUBLIC KEY-----")
+    ):
+        raise ValueError("Invalid MySQL public_key.pem from the database container")
+    return key + "\n"
+
+
 def control(cmd, meta, active):
     if cmd == "worker" and "jobs" not in active:
         raise ValueError("Enable jobs first")
@@ -305,9 +317,7 @@ def control(cmd, meta, active):
     dc("up", "-d", "--wait", "db")
     if meta["db"] == "mysql":
         key = dc("exec", "-T", "db", "cat", "/var/lib/mysql/public_key.pem", capture=True)
-        if not key.startswith("-----BEGIN PUBLIC KEY-----"):
-            raise ValueError("Missing MySQL public key")
-        env["ARX_MYSQL_PEM"] = key
+        env["ARX_MYSQL_PEM"] = mysql_public_key(key)
     if cmd == "worker":
         dc("up", "-d", "--build", "--wait", "worker")
         return

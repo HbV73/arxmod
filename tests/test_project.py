@@ -95,12 +95,20 @@ def test_local(run, tmp_path):
     run("up", root=root, fail=True)
 
 
-def test_compose_sequence(monkeypatch):
+PEM = "-----BEGIN PUBLIC KEY-----\nQUJD\n-----END PUBLIC KEY-----\n"
+
+
+@pytest.mark.parametrize("suffix", ["", "\x00", "\x00\n", "\x00\x00"])
+def test_compose_sequence(monkeypatch, suffix):
     calls = []
 
     def invoke(args, **kw):
         calls.append(args)
-        return Mock(stdout="-----BEGIN PUBLIC KEY-----" if "exec" in args else "127.0.0.1:8001")
+        if "exec" in args:
+            return Mock(stdout=PEM + suffix)
+        if "run" in args or "api" in args:
+            assert kw["env"]["ARX_MYSQL_PEM"] == PEM
+        return Mock(stdout="127.0.0.1:8001")
 
     monkeypatch.setattr(subprocess, "run", invoke)
     meta = {"db": "mysql", "docker": True}
@@ -111,3 +119,9 @@ def test_compose_sequence(monkeypatch):
     assert calls[3][-2:] == ["api", "worker"]
     project.control("down", meta, set())
     assert calls[-1][-1] == "down" and "-v" not in calls[-1]
+
+
+@pytest.mark.parametrize("raw", ["", PEM[:-10], PEM.replace("QUJD", "QU\x00JD"), PEM + "garbage"])
+def test_mysql_rejects_bad_envelope(raw):
+    with pytest.raises(ValueError, match="public_key.pem"):
+        project.mysql_public_key(raw)

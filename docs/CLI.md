@@ -1,4 +1,4 @@
-# Arx CLI 0.5.2
+# Arx CLI 0.5.3
 
 [update:check · self-update [--version X.Y.Z] · uninstall [--yes]](START.md)
 

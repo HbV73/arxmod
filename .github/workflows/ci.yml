@@ -48,7 +48,9 @@ jobs:
           arx doctor
           pytest -q
           TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:5432/arxmod_test pytest -q integration
-          export MYSQL_SERVER_PUBLIC_KEY="$(docker exec ${{ job.services.mysql.id }} cat /var/lib/mysql/public_key.pem)"
+          MYSQL_SERVER_PUBLIC_KEY="$(docker exec ${{ job.services.mysql.id }} cat /var/lib/mysql/public_key.pem |
+            python -c 'import sys; from arx_cli.project import mysql_public_key; print(mysql_public_key(sys.stdin.read()))')"
+          export MYSQL_SERVER_PUBLIC_KEY
           test -n "$MYSQL_SERVER_PUBLIC_KEY"
           TEST_DATABASE_URL=mysql://arxmod:test@127.0.0.1:3306/arxmod_test pytest -q integration
           TEST_DATABASE_URL=mongodb://127.0.0.1:27017/arxmod_test pytest -q integration

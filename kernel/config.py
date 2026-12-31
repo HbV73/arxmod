@@ -27,7 +27,7 @@ class Credential(BaseModel):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
     app_name: str = "ArxMod"
-    app_version: str = "0.5.2"
+    app_version: str = "0.5.3"
     environment: Literal["development", "testing", "production"] = "development"
     database_url: SecretStr = SecretStr("postgresql://localhost:5432/arxmod")
     mysql_server_public_key: str | None = None
